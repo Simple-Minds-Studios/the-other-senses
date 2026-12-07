@@ -1,0 +1,1828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Arithmetic of Being — Exhibition Edition</title>
+<style>
+  :root{
+    --ink:#0d0f14;
+    --ink2:#151821;
+    --ivory:#f2ebdd;
+    --ivory-dim:#c9c1b2;
+    --gold:#b8964f;
+    --gold-dim:#7a6538;
+    --slate:#5a7291;
+    --turquoise:#5e9a94;
+    --hair:rgba(242,235,221,0.13);
+    --hair2:rgba(242,235,221,0.07);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;background:var(--ink);color:var(--ivory);
+    font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    -webkit-font-smoothing:antialiased;overflow-x:hidden;}
+  body{min-height:100vh;display:flex;flex-direction:column;}
+  ::selection{background:rgba(184,150,79,.3);}
+
+  .label{font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace;
+    font-size:10px;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--gold);font-weight:400;}
+  .label.dim{color:var(--ivory-dim);opacity:.7;}
+  .serif-title{font-size:clamp(28px,5vw,52px);font-weight:400;line-height:1.02;
+    letter-spacing:-.015em;margin:0;}
+  .serif-title em{font-style:italic;color:var(--gold);}
+  .subtle{color:var(--ivory-dim);font-size:13.5px;line-height:1.6;}
+
+  header{padding:34px clamp(20px,5vw,64px) 20px;display:flex;
+    justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;
+    border-bottom:1px solid var(--hair);}
+  header .brand{display:flex;flex-direction:column;gap:10px;}
+  header .brand .label{opacity:.8;}
+  header .right{text-align:right;}
+  header .right .label{display:block;opacity:.55;font-size:9px;}
+
+  main{flex:1;padding:clamp(20px,4vw,48px) clamp(20px,5vw,64px) 80px;
+    max-width:1440px;width:100%;margin:0 auto;}
+
+  .entry{margin-bottom:36px;}
+  .entry-row{display:flex;gap:14px;align-items:stretch;flex-wrap:wrap;}
+  .num-input{flex:1;min-width:220px;position:relative;}
+  .num-input input{
+    width:100%;background:transparent;border:0;border-bottom:1px solid var(--hair);
+    color:var(--ivory);font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace;
+    font-size:clamp(24px,4.4vw,42px);font-weight:300;letter-spacing:.02em;
+    padding:8px 0 12px;outline:none;transition:border-color .3s;
+    font-variant-numeric:tabular-nums;
+  }
+  .num-input input:focus{border-color:var(--gold);}
+  .num-input input::placeholder{color:rgba(242,235,221,.16);}
+  .num-input .hint{margin-top:8px;}
+
+  .btn{background:transparent;border:1px solid var(--hair);color:var(--ivory);
+    font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace;font-size:11px;
+    letter-spacing:.16em;text-transform:uppercase;padding:14px 22px;cursor:pointer;
+    transition:all .25s;white-space:nowrap;display:inline-flex;align-items:center;
+    justify-content:center;gap:8px;min-height:48px;border-radius:0;}
+  .btn:hover{border-color:var(--gold);color:var(--gold);background:rgba(184,150,79,.05);}
+  .btn:active{transform:translateY(1px);}
+  .btn:focus-visible{outline:1px solid var(--gold);outline-offset:3px;}
+  .btn.primary{border-color:var(--gold);color:var(--gold);}
+  .btn.primary:hover{background:var(--gold);color:var(--ink);}
+  .btn.small{padding:9px 14px;font-size:9.5px;min-height:36px;letter-spacing:.14em;}
+  .btn[disabled]{opacity:.35;cursor:not-allowed;transform:none;}
+
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;}
+  .chip{background:transparent;border:1px solid var(--hair2);color:var(--ivory-dim);
+    font-family:"SF Mono",ui-monospace,monospace;font-size:10px;letter-spacing:.1em;
+    padding:7px 12px;cursor:pointer;transition:all .2s;border-radius:0;}
+  .chip:hover{border-color:var(--slate);color:var(--ivory);}
+
+  .status{margin-top:10px;font-size:11.5px;color:var(--ivory-dim);min-height:18px;
+    font-family:"SF Mono",ui-monospace,monospace;letter-spacing:.04em;}
+  .status.warn{color:#d9a25a;}
+  .status.err{color:#d97a6a;}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--hair);
+    border:1px solid var(--hair);margin-bottom:1px;}
+  .grid .cell{background:var(--ink);padding:clamp(18px,2.6vw,30px);min-height:120px;}
+  .grid .cell.full{grid-column:1/-1;}
+  @media(max-width:760px){.grid{grid-template-columns:1fr;}}
+
+  .cell-head{display:flex;justify-content:space-between;align-items:baseline;
+    margin-bottom:16px;gap:10px;flex-wrap:wrap;}
+  .cell-head .label{opacity:.85;}
+
+  .factor-line{font-family:"SF Mono",ui-monospace,monospace;
+    font-size:clamp(18px,2.4vw,26px);letter-spacing:.02em;line-height:1.5;
+    word-break:break-word;font-variant-numeric:tabular-nums;}
+  .factor-line .op{color:var(--gold-dim);margin:0 4px;}
+  .factor-line .exp{font-size:.6em;vertical-align:super;color:var(--gold);margin-left:1px;}
+  .factor-line .ident{color:var(--ivory);}
+  .factor-line .ident.prime{color:var(--gold);}
+  .factor-line .ident.one{color:var(--ivory-dim);}
+
+  .props{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
+    gap:14px 26px;margin-top:4px;}
+  .prop{display:flex;flex-direction:column;gap:4px;}
+  .prop .k{font-family:"SF Mono",ui-monospace,monospace;font-size:9.5px;
+    letter-spacing:.16em;text-transform:uppercase;color:var(--ivory-dim);opacity:.6;}
+  .prop .v{font-family:"SF Mono",ui-monospace,monospace;font-size:15px;
+    color:var(--ivory);font-variant-numeric:tabular-nums;word-break:break-word;}
+  .prop .v.gold{color:var(--gold);}
+  .prop .v.small{font-size:12.5px;}
+
+  .canvas-wrap{position:relative;width:100%;aspect-ratio:1/1;max-height:min(80vh,700px);
+    margin:0 auto;}
+  canvas{display:block;width:100%;height:100%;}
+  .canvas-cap{margin-top:10px;font-size:10.5px;color:var(--ivory-dim);opacity:.6;
+    font-family:"SF Mono",ui-monospace,monospace;letter-spacing:.06em;}
+
+  .digit-strip{display:flex;gap:2px;flex-wrap:wrap;margin-top:6px;}
+  .digit-cell{width:26px;height:34px;display:flex;align-items:center;justify-content:center;
+    font-family:"SF Mono",ui-monospace,monospace;font-size:14px;
+    border:1px solid var(--hair2);color:var(--ivory-dim);position:relative;
+    transition:all .3s;}
+  .digit-cell.active{border-color:var(--gold-dim);color:var(--ivory);}
+  .digit-cell .dc{position:absolute;bottom:2px;left:0;right:0;text-align:center;
+    font-size:7px;opacity:.5;}
+
+  .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;
+    padding:14px 0;border-top:1px solid var(--hair);margin-top:20px;}
+  .controls .spacer{flex:1;}
+  .toggle{display:inline-flex;align-items:center;gap:8px;cursor:pointer;
+    font-family:"SF Mono",ui-monospace,monospace;font-size:10px;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--ivory-dim);min-height:36px;user-select:none;}
+  .toggle input{appearance:none;width:34px;height:18px;border:1px solid var(--hair);
+    border-radius:9px;position:relative;cursor:pointer;transition:all .25s;background:transparent;}
+  .toggle input::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;
+    border-radius:50%;background:var(--ivory-dim);transition:all .25s;}
+  .toggle input:checked{border-color:var(--gold);}
+  .toggle input:checked::after{left:18px;background:var(--gold);}
+  .toggle input:focus-visible{outline:1px solid var(--gold);outline-offset:3px;}
+
+  .encounter-list{display:flex;flex-direction:column;gap:1px;background:var(--hair);
+    border:1px solid var(--hair);margin-top:16px;}
+  .enc-row{background:var(--ink);padding:16px 20px;display:grid;
+    grid-template-columns:1fr 1fr 1fr;gap:16px;align-items:center;}
+  @media(max-width:600px){.enc-row{grid-template-columns:1fr 1fr;}}
+  .enc-row .num{font-family:"SF Mono",ui-monospace,monospace;font-size:16px;
+    color:var(--ivory);font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;}
+  .enc-row .rel{font-family:"SF Mono",ui-monospace,monospace;font-size:10px;
+    letter-spacing:.14em;text-transform:uppercase;color:var(--ivory-dim);opacity:.6;}
+  .enc-row .rel b{display:block;color:var(--turquoise);font-size:14px;margin-top:3px;
+    font-weight:400;letter-spacing:.02em;}
+  .enc-row .x{align-self:start;justify-self:end;}
+  @media(max-width:600px){.enc-row .x{grid-column:1/-1;justify-self:start;}}
+
+  .add-row{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;}
+  .add-row input{flex:1;min-width:160px;background:transparent;border:1px solid var(--hair);
+    color:var(--ivory);font-family:"SF Mono",ui-monospace,monospace;font-size:16px;
+    padding:11px 14px;outline:none;font-variant-numeric:tabular-nums;}
+  .add-row input:focus{border-color:var(--gold);}
+
+  .export-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+    gap:1px;background:var(--hair);border:1px solid var(--hair);margin-top:16px;}
+  .export-grid .btn{border:0;border-radius:0;background:var(--ink);padding:22px 18px;
+    flex-direction:column;align-items:flex-start;gap:6px;text-align:left;min-height:80px;
+    justify-content:center;}
+  .export-grid .btn:hover{background:rgba(184,150,79,.06);border:0;}
+  .export-grid .btn .t{font-size:11px;letter-spacing:.16em;color:var(--ivory);}
+  .export-grid .btn .d{font-size:9.5px;letter-spacing:.08em;color:var(--ivory-dim);
+    opacity:.6;text-transform:none;font-family:inherit;}
+
+  .ledger{display:grid;grid-template-columns:auto 1fr;gap:6px 20px;margin-top:6px;
+    font-size:12px;line-height:1.7;}
+  .ledger dt{font-family:"SF Mono",ui-monospace,monospace;font-size:9.5px;
+    letter-spacing:.14em;text-transform:uppercase;color:var(--gold);opacity:.8;
+    padding-top:2px;}
+  .ledger dd{margin:0;color:var(--ivory-dim);}
+  .ledger dd b{color:var(--ivory);font-weight:400;}
+
+  .empty-state{padding:60px 20px;text-align:center;color:var(--ivory-dim);opacity:.5;}
+  .empty-state .label{margin-bottom:12px;display:block;}
+
+  .hidden{display:none !important;}
+  .fade-in{animation:fade .8s cubic-bezier(.2,.7,.3,1) both;}
+  @keyframes fade{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+
+  footer{padding:30px clamp(20px,5vw,64px);border-top:1px solid var(--hair);
+    display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;
+    font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--ivory-dim);opacity:.5;}
+
+  @media(prefers-reduced-motion:reduce){
+    *{animation-duration:.01ms !important;transition-duration:.01ms !important;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span class="label">Simple Minds Studios · Commission MMXXVI</span>
+    <h1 class="serif-title">The Arithmetic <em>of</em> Being</h1>
+  </div>
+  <div class="right">
+    <span class="label">A mathematical observatory</span>
+    <span class="label" style="margin-top:6px;">Numbers have structure · you bring the story</span>
+  </div>
+</header>
+
+<main>
+
+  <section class="entry" aria-label="Enter a number">
+    <div class="entry-row">
+      <div class="num-input">
+        <label class="label" for="numInput" style="display:block;margin-bottom:4px;">Enter a number</label>
+        <input id="numInput" type="text" inputmode="numeric" autocomplete="off"
+               spellcheck="false" placeholder="—" aria-describedby="entryHint">
+        <div class="hint subtle" id="entryHint">Up to 15 decimal digits. Leading zeros are preserved as a digit sequence.</div>
+      </div>
+      <button class="btn primary" id="computeBtn">Reveal</button>
+    </div>
+    <div class="chips" id="examples" aria-label="Example numbers">
+      <button class="chip" data-num="104729">104729</button>
+      <button class="chip" data-num="8675309">8675309</button>
+      <button class="chip" data-num="123456789">123456789</button>
+      <button class="chip" data-num="0123456789">0123456789</button>
+      <button class="chip" data-num="360">360</button>
+    </div>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+  </section>
+
+  <div id="results" class="hidden">
+
+    <div class="grid">
+      <div class="cell">
+        <div class="cell-head">
+          <span class="label">01 · Arithmetic Portrait</span>
+          <span class="label dim" id="portraitSub">deterministic</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="portraitCanvas" aria-label="Deterministic arithmetic portrait"></canvas>
+        </div>
+        <div class="canvas-cap" id="portraitCap"></div>
+      </div>
+      <div class="cell">
+        <div class="cell-head">
+          <span class="label">03 · Living Constellation</span>
+          <span class="label dim" id="simSub">emergent · seeded</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="simCanvas" aria-label="Living constellation simulation"></canvas>
+        </div>
+        <div class="canvas-cap" id="simCap">The number is the seed. Drag to disturb the field.</div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="cell full">
+        <div class="cell-head">
+          <span class="label">Factorization &amp; classification</span>
+        </div>
+        <div class="factor-line" id="factorLine" aria-live="polite"></div>
+        <div class="props" id="props" style="margin-top:24px;"></div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="cell full">
+        <div class="cell-head">
+          <span class="label">Digit sequence</span>
+          <span class="label dim" id="digitMeta"></span>
+        </div>
+        <div class="digit-strip" id="digitStrip"></div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="cell full">
+        <div class="cell-head">
+          <span class="label">02 · Arithmetic Choir</span>
+          <span class="label dim" id="audioSub">Web Audio · local synthesis</span>
+        </div>
+        <div class="subtle" id="choirDesc" style="margin-bottom:16px;"></div>
+        <div class="controls" style="border-top:0;margin-top:0;padding-top:0;">
+          <button class="btn small" id="playChoir" aria-pressed="false">▶ Play choir</button>
+          <label class="toggle"><input type="checkbox" id="audioToggle" checked> Audio</label>
+          <label class="toggle"><input type="checkbox" id="motionToggle"> Reduced motion</label>
+          <div class="spacer"></div>
+          <span class="label dim" id="audioState"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="cell full">
+        <div class="cell-head">
+          <span class="label">04 · Arithmetic Encounters</span>
+          <span class="label dim">compare with other numbers</span>
+        </div>
+        <div class="subtle" style="margin-bottom:16px;">
+          Relationships between your number and others. Each pair is exact: gcd, lcm and shared primes.
+        </div>
+        <div class="canvas-wrap" style="max-height:300px; width:100%; max-width:600px; margin:0 auto;">
+          <canvas id="encCanvas" aria-label="Network of encountered numbers"></canvas>
+        </div>
+        <div class="encounter-list" id="encounterList"></div>
+        <div class="add-row">
+          <input id="addNum" type="text" inputmode="numeric" autocomplete="off"
+                 spellcheck="false" placeholder="Add another number…" aria-label="Add another number">
+          <button class="btn" id="addBtn">Add</button>
+        </div>
+        <div class="status" id="addStatus" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="cell full">
+        <div class="cell-head">
+          <span class="label">Mathematical ledger</span>
+          <span class="label dim">established · constructed · interpreted</span>
+        </div>
+        <dl class="ledger" id="ledger"></dl>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="cell full">
+        <div class="cell-head">
+          <span class="label">05 · Preservation</span>
+        </div>
+        <label class="toggle" style="margin-bottom:14px;">
+          <input type="checkbox" id="redactToggle"> Redact inputs in exports
+        </label>
+        <div class="export-grid">
+          <button class="btn" id="exportPng">
+            <span class="t">Portrait · PNG</span>
+            <span class="d">High-resolution deterministic artwork</span>
+          </button>
+          <button class="btn" id="exportCert">
+            <span class="t">Certificate · PNG</span>
+            <span class="d">Mathematical portrait certificate</span>
+          </button>
+          <button class="btn" id="exportJson">
+            <span class="t">Record · JSON</span>
+            <span class="d">Properties, configuration, seed</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div id="emptyState" class="empty-state">
+    <span class="label">Awaiting a number</span>
+    <div>Every number has a structure. Some numbers have a story.</div>
+  </div>
+
+</main>
+
+<footer>
+  <span>Simple Minds Studios · Hart, Michigan</span>
+  <span>All computation is local · no tracking</span>
+</footer>
+
+<script id="worker" type="javascript/worker">
+const ZERO = 0n, ONE = 1n;
+
+function bigAbs(n){ return n < 0n ? -n : n; }
+function gcdBig(a,b){ a = bigAbs(a); b = bigAbs(b); while(b){ const t=a%b; a=b; b=t; } return a; }
+
+function modPow(b,e,m){
+  let r = 1n; b %= m;
+  while (e > 0n){
+    if (e & 1n) r = (r*b) % m;
+    b = (b*b) % m;
+    e >>= 1n;
+  }
+  return r;
+}
+
+const MR_BASES = [2n,3n,5n,7n,11n,13n,17n,19n,23n,29n,31n,37n];
+function isPrimeBig(n){
+  if (n < 2n) return false;
+  for (const p of [2n,3n,5n,7n,11n,13n,17n,19n,23n,29n,31n,37n]){
+    if (n === p) return true;
+    if (n % p === 0n) return false;
+  }
+  let d = n - 1n, r = 0n;
+  while ((d & 1n) === 0n){ d >>= 1n; r++; }
+  for (const a of MR_BASES){
+    if (a >= n) continue;
+    let x = modPow(a, d, n);
+    if (x === 1n || x === n - 1n) continue;
+    let ok = false;
+    for (let i = 1n; i < r; i++){
+      x = (x*x) % n;
+      if (x === n - 1n){ ok = true; break; }
+    }
+    if (!ok) return false;
+  }
+  return true;
+}
+
+function pollardRho(n){
+  if (n % 2n === 0n) return 2n;
+  let state = Date.now() ^ (Math.random() * 4294967295);
+  const rnd = () => { state ^= state<<13; state ^= state>>>17; state ^= state<<5; return state>>>0; };
+  let c = BigInt((rnd() % 1000) + 1);
+  let x = BigInt((rnd() % 1000) + 2) % n;
+  let y = x, d = ONE;
+  const start = performance.now();
+  while (d === ONE){
+    x = (x*x + c) % n;
+    y = (y*y + c) % n; y = (y*y + c) % n;
+    d = gcdBig(bigAbs(x - y), n);
+    if (performance.now() - start > 100) return null;
+  }
+  return d === n ? null : d;
+}
+
+self.onmessage = function(e) {
+  const { id, nStr } = e.data;
+  const n = BigInt(nStr);
+  
+  if (n < 2n) {
+    self.postMessage({ id, factors: {}, complete: true, remainders: [] });
+    return;
+  }
+  
+  let factors = {};
+  let complete = true;
+  let remainders = [];
+  
+  function addF(p, e) {
+    factors[p.toString()] = (factors[p.toString()] || 0) + e;
+  }
+  
+  const SMALL = [2n,3n,5n,7n,11n,13n,17n,19n,23n,29n,31n,37n,41n,43n,47n,53n,59n,61n,67n,71n,73n,79n,83n,89n,97n];
+  let rem = n;
+  for (const p of SMALL) {
+    if (rem % p === 0n) {
+      let c = 0;
+      while (rem % p === 0n) { rem /= p; c++; }
+      addF(p, c);
+    }
+  }
+  
+  if (rem === 1n) {
+    self.postMessage({ id, factors, complete: true, remainders: [] });
+    return;
+  }
+  
+  const stack = [rem];
+  while (stack.length > 0) {
+    const m = stack.pop();
+    if (m === 1n) continue;
+    
+    if (isPrimeBig(m)) {
+      addF(m, 1);
+      continue;
+    }
+    
+    let d = pollardRho(m);
+    if (!d) {
+      for (let t = 101n; t < 100000n; t += 2n) {
+        if (m % t === 0n) { d = t; break; }
+      }
+    }
+    
+    if (d) {
+      stack.push(d, m/d);
+    } else {
+      complete = false;
+      remainders.push(m.toString());
+    }
+  }
+  
+  self.postMessage({ id, factors, complete, remainders });
+};
+</script>
+
+<script>
+(() => {
+'use strict';
+
+const TAU = Math.PI * 2;
+const workerBlob = new Blob([document.getElementById('worker').textContent], { type: 'application/javascript' });
+const workerUrl = URL.createObjectURL(workerBlob);
+
+const ZERO = 0n, ONE = 1n, TWO = 2n;
+
+function isqrtBig(n){
+  if (n < 2n) return n;
+  let x = n, y = (x + n/x) >> 1n;
+  while (y < x){ x = y; y = (x + n/x) >> 1n; }
+  return x;
+}
+function bigAbs(n){ return n < 0n ? -n : n; }
+function gcdBig(a,b){ a = bigAbs(a); b = bigAbs(b); while(b){ const t=a%b; a=b; b=t; } return a; }
+function lcmBig(a,b){ if (a===0n||b===0n) return 0n; return bigAbs(a*b)/gcdBig(a,b); }
+
+function isPrimeBig(n){
+  if (n < 2n) return false;
+  for (const p of [2n,3n,5n,7n,11n,13n,17n,19n,23n,29n,31n,37n]){
+    if (n === p) return true;
+    if (n % p === 0n) return false;
+  }
+  let d = n - 1n, r = 0n;
+  while ((d & 1n) === 0n){ d >>= 1n; r++; }
+  for (const a of [2n,3n,5n,7n,11n,13n,17n,19n,23n,29n,31n,37n]){
+    if (a >= n) continue;
+    let x = 1n, b = a, e = d, m = n;
+    while (e > 0n){ if (e & 1n) x = (x*b)%m; b = (b*b)%m; e >>= 1n; }
+    if (x === 1n || x === n - 1n) continue;
+    let ok = false;
+    for (let i = 1n; i < r; i++){
+      x = (x*x) % n;
+      if (x === n - 1n){ ok = true; break; }
+    }
+    if (!ok) return false;
+  }
+  return true;
+}
+
+const DIVISOR_CAP = 4096;
+function enumerateDivisors(factors){
+  let divs = [ONE];
+  for (const [p,e] of factors){
+    const pe = Number(e);
+    const next = [];
+    let pk = ONE;
+    for (let k = 0; k <= pe; k++){
+      for (const d of divs){
+        if (next.length > DIVISOR_CAP) return { divs: next, truncated: true };
+        next.push(d * pk);
+      }
+      pk *= p;
+    }
+    divs = next;
+  }
+  return { divs, truncated: false };
+}
+function divisorCount(factors){
+  let n = 1n;
+  for (const [,e] of factors) n *= (e + 1n);
+  return n;
+}
+function divisorSum(factors){
+  let s = 1n;
+  for (const [p,e] of factors){
+    let t = 1n, pk = 1n;
+    for (let k = 1n; k <= e; k++){ pk *= p; t += pk; }
+    s *= t;
+  }
+  return s;
+}
+
+function digitInfo(str){
+  const digits = str.split('').map(c => c.charCodeAt(0) - 48);
+  const leadingZeros = (() => { let z = 0; for (const d of digits){ if (d === 0) z++; else break; } return z; })();
+  const sum = digits.reduce((a,b)=>a+b,0);
+  const distribution = new Array(10).fill(0);
+  for (const d of digits) distribution[d]++;
+  const count = digits.length;
+  const trailingZeros = (() => { let z=0; for(let i=digits.length-1;i>=0;i--){ if(digits[i]===0) z++; else break; } return z; })();
+  return { digits, sum, distribution, count, leadingZeros, trailingZeros };
+}
+
+function isPalindromeDigits(str){
+  const s = str;
+  for (let i=0,j=s.length-1; i<j; i++,j--) if (s[i]!==s[j]) return false;
+  return true;
+}
+
+function digitalRoot(n){
+  if (n === 0n) return 0n;
+  const m = n % 9n;
+  return m === 0n ? 9n : m;
+}
+
+function isPerfectSquareBig(n){
+  if (n < 0n) return false;
+  const r = isqrtBig(n);
+  return r*r === n;
+}
+function isPerfectCubeBig(n){
+  if (n < 0n) return false;
+  let lo = 0n, hi = n;
+  if (hi < 2n) return true;
+  while (lo*lo*lo < n && lo <= hi) lo++;
+  let r = 1n;
+  while (r*r*r < n) r++;
+  return r*r*r === n;
+}
+function isPerfectPowerBig(n){
+  if (n < 2n) return n === 1n ? { base:1n, exp:1n } : null;
+  for (let e = 2n; e <= 60n; e++){
+    let lo = 2n, hi = 1n;
+    while (hi ** e <= n && hi < 1n<<60n) hi <<= 1n;
+    while (lo <= hi){
+      const mid = (lo + hi) >> 1n;
+      const v = mid ** e;
+      if (v === n) return { base: mid, exp: e };
+      if (v < n) lo = mid + 1n; else hi = mid - 1n;
+    }
+  }
+  return null;
+}
+
+function isRepunit(str){
+  if (str.length < 2) return false;
+  return /^1+$/.test(str);
+}
+function isRepdigit(str){
+  if (str.length < 2) return false;
+  return /^(\d)\1+$/.test(str);
+}
+
+function isFibonacciBig(n){
+  if (n < 0n) return false;
+  let a = 0n, b = 1n;
+  while (b < n){ const t = a + b; a = b; b = t; }
+  return b === n || n === 0n;
+}
+
+function isTriangular(n){
+  if (n < 0n) return false;
+  const disc = 8n*n + 1n;
+  if (!isPerfectSquareBig(disc)) return false;
+  const r = isqrtBig(disc);
+  return (r - 1n) % 2n === 0n;
+}
+
+function mobius(factors, n){
+  if (n === 1n) return 1;
+  for (const [,e] of factors) if (e > 1n) return 0;
+  return factors.size % 2 === 0 ? 1 : -1;
+}
+function liouville(factors, n){
+  if (n === 1n) return 1;
+  let total = 0n;
+  for (const [,e] of factors) total += e;
+  return (total & 1n) === 0n ? 1 : -1;
+}
+function radical(factors){
+  let r = 1n;
+  for (const [p] of factors) r *= p;
+  return r;
+}
+function eulerPhi(factors){
+  let phi = 1n;
+  for (const [p,e] of factors){
+    let pe = 1n;
+    for (let k = 0n; k < e; k++) pe *= p;
+    phi *= pe - pe/p;
+  }
+  return phi;
+}
+
+let S = {
+  inputStr: '',
+  n: 0n,
+  factors: new Map(),
+  props: null,
+  encounters: [],
+  redact: false,
+  reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  audioEnabled: true,
+  seed: 0,
+  incomplete: false,
+};
+
+let currentWorker = null;
+let currentId = 0;
+
+const $ = id => document.getElementById(id);
+const numInput = $('numInput');
+const computeBtn = $('computeBtn');
+const statusEl = $('status');
+const results = $('results');
+const emptyState = $('emptyState');
+
+function setStatus(msg, kind){
+  statusEl.textContent = msg || '';
+  statusEl.className = 'status' + (kind ? ' ' + kind : '');
+}
+
+function compute(str){
+  const raw = String(str).trim();
+  if (!raw){ setStatus('Enter a number.', 'warn'); return; }
+  if (!/^[0-9]+$/.test(raw)){ setStatus('Digits only, please.', 'warn'); return; }
+
+  const cleanStr = raw.replace(/^0+/, '') || '0';
+  let big;
+  try { big = BigInt(cleanStr); } catch { setStatus('That number could not be read.', 'err'); return; }
+  
+  if (big > 10n**15n){ setStatus('Numbers above 10¹⁵ may take a long time to factor. This tool supports up to 15 decimal digits by design.', 'warn'); }
+  if (raw.length > 20){ setStatus('Sequence is very long; the digit analysis will be truncated for display.', 'warn'); }
+
+  S.inputStr = raw;
+  S.n = big;
+  S.incomplete = false;
+  
+  // Clear encounters on new input
+  S.encounters = [];
+  renderEncounters();
+  drawEncounters();
+  
+  setStatus('Analysing…');
+  computeBtn.disabled = true;
+
+  if (currentWorker) currentWorker.terminate();
+  currentId++;
+  const id = currentId;
+  
+  currentWorker = new Worker(workerUrl);
+  currentWorker.onmessage = function(e) {
+    if (e.data.id !== id) return;
+    
+    const { factors, complete, remainders } = e.data;
+    currentWorker.terminate();
+    currentWorker = null;
+    
+    const bigFactors = new Map();
+    for (const k in factors) bigFactors.set(BigInt(k), BigInt(factors[k]));
+    
+    S.factors = bigFactors;
+    S.incomplete = !complete;
+    
+    if (S.incomplete) {
+      setStatus(`Factorization incomplete. Unfactored part: ${remainders.join(', ')}`, 'warn');
+    } else {
+      setStatus('Analysis complete.');
+    }
+    
+    const dInfo = digitInfo(raw);
+    S.props = buildProperties(raw, big, bigFactors, dInfo, complete);
+    S.seed = seedFromString(raw);
+    renderAll();
+    results.classList.remove('hidden');
+    emptyState.classList.add('hidden');
+    computeBtn.disabled = false;
+  };
+  
+  currentWorker.postMessage({ id, nStr: cleanStr });
+}
+
+function seedFromString(s){
+  let h = 2166136261 >>> 0;
+  for (let i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return h;
+}
+
+function buildProperties(str, n, factors, dInfo, complete){
+  const isOne = n === 1n;
+  const isZero = n === 0n;
+  const prime = n >= 2n && isPrimeBig(n);
+  const composite = n > 1n && !prime;
+
+  const dcount = isZero ? null : divisorCount(factors);
+  const dsum = isZero ? null : divisorSum(factors);
+  const radicalN = isZero ? 0n : radical(factors);
+  const phi = isOne ? 1n : (isZero ? 0n : eulerPhi(factors));
+  const mu = isZero ? 0 : (isOne ? 1 : mobius(factors, n));
+  const li = isZero ? 0 : (isOne ? 1 : liouville(factors, n));
+  const dr = digitalRoot(n);
+
+  const divEnum = isZero ? { divs: [], truncated: false } : enumerateDivisors(factors);
+  const square = isPerfectSquareBig(n);
+  const cube = isPerfectCubeBig(n);
+  const power = isPerfectPowerBig(n);
+  const pal = isPalindromeDigits(str);
+  const repunit = isRepunit(str);
+  const repdigit = isRepdigit(str);
+  const fib = isFibonacciBig(n);
+  const tri = isTriangular(n);
+
+  let classif = null;
+  if (n >= 1n && dsum !== null){
+    const aliquot = dsum - n;
+    if (aliquot === n && n !== 1n) classif = 'perfect';
+    else if (aliquot > n) classif = 'abundant';
+    else classif = 'deficient';
+  }
+
+  const primeFactorsWithMult = [];
+  for (const [p,e] of factors){
+    const pe = Number(e);
+    for (let i=0;i<pe;i++) primeFactorsWithMult.push(p);
+  }
+  const isSemiprime = primeFactorsWithMult.length === 2 && (factors.size === 1 || (factors.size === 2));
+
+  return {
+    str, n, factors, prime, composite, isOne, isZero, complete,
+    dInfo, dcount, dsum, radicalN, phi, mu, li, dr,
+    divisors: divEnum.divs, divisorsTruncated: divEnum.truncated,
+    square, cube, power, pal, repunit, repdigit, fib, tri,
+    classif, isSemiprime, primeFactorsWithMult,
+    omega: factors.size,
+    bigOmega: primeFactorsWithMult.length,
+    digits: dInfo.count,
+    digitSum: dInfo.sum,
+    digitDistribution: dInfo.distribution,
+  };
+}
+
+function renderAll(){
+  renderFactorization();
+  renderProperties();
+  renderDigits();
+  renderChoirDescription();
+  renderLedger();
+  renderEncounters();
+  drawPortrait();
+  initSimulation();
+}
+
+function renderFactorization(){
+  const P = S.props;
+  const el = $('factorLine');
+  el.innerHTML = '';
+
+  const wrap = document.createElement('span');
+  if (P.isZero){ wrap.innerHTML = '<span class="ident one">0</span> <span class="op">·</span> <span class="ident one" style="font-size:.6em;opacity:.7;">zero has no prime factorization</span>'; el.appendChild(wrap); return; }
+  if (P.isOne){ wrap.innerHTML = '<span class="ident one">1</span> <span class="op">·</span> <span class="ident one" style="font-size:.6em;opacity:.7;">the empty product</span>'; el.appendChild(wrap); return; }
+
+  if (!P.complete) {
+    wrap.innerHTML = '<span class="ident" style="color:#d9a25a;">Incomplete factorization</span>';
+    el.appendChild(wrap);
+    return;
+  }
+
+  const entries = [...P.factors.entries()].sort((a,b) => a[0] < b[0] ? -1 : 1);
+  entries.forEach(([p,e], i) => {
+    if (i > 0) {
+      const op = document.createElement('span');
+      op.className = 'op'; op.textContent = '×';
+      wrap.appendChild(op);
+    }
+    const pStr = p.toString();
+    const primeCheck = isPrimeBig(p);
+    const sp = document.createElement('span');
+    sp.className = 'ident' + (primeCheck ? ' prime' : '');
+    sp.textContent = pStr;
+    wrap.appendChild(sp);
+    if (e > 1n){
+      const se = document.createElement('span');
+      se.className = 'exp'; se.textContent = e.toString();
+      wrap.appendChild(se);
+    }
+  });
+  el.appendChild(wrap);
+}
+
+function renderProperties(){
+  const P = S.props;
+  const props = $('props');
+  props.innerHTML = '';
+
+  const add = (k, v, cls) => {
+    const d = document.createElement('div');
+    d.className = 'prop';
+    const kk = document.createElement('span'); kk.className = 'k'; kk.textContent = k;
+    const vv = document.createElement('span'); vv.className = 'v' + (cls ? ' ' + cls : '');
+    vv.textContent = v;
+    d.appendChild(kk); d.appendChild(vv);
+    props.appendChild(d);
+  };
+
+  if (P.isZero){ add('Classification', 'zero'); }
+  else if (P.isOne){ add('Classification', 'unit'); }
+  else if (P.prime){ add('Classification', 'prime', 'gold'); }
+  else if (P.composite){ add('Classification', 'composite'); }
+
+  if (!P.complete) {
+    add('Factorisation', 'Incomplete', 'gold');
+    add('Divisor count τ(n)', 'unknown');
+    add('Divisor sum σ(n)', 'unknown');
+    add('Euler φ(n)', 'unknown');
+  } else {
+    add('Divisor count τ(n)', P.dcount !== null ? P.dcount.toString() : 'undefined');
+    add('Divisor sum σ(n)', P.dsum !== null ? P.dsum.toString() : 'undefined');
+    add('Euler φ(n)', P.phi !== null ? P.phi.toString() : 'unknown');
+  }
+
+  add('Radical rad(n)', P.radicalN.toString());
+  add('Möbius μ(n)', P.mu.toString());
+  add('Liouville λ(n)', P.li.toString());
+  add('Distinct primes ω(n)', P.omega.toString());
+  add('Total primes Ω(n)', P.bigOmega.toString());
+  add('Digit sum', P.digitSum.toString());
+  add('Digital root', P.dr.toString());
+  add('Digits', P.digits.toString());
+  add('Palindrome (digits)', P.pal ? 'yes' : 'no');
+  add('Perfect square', P.square ? 'yes' : 'no');
+  add('Perfect cube', P.cube ? 'yes' : 'no');
+  if (P.power && P.power.exp > 3n){
+    add('Perfect power', P.power.base + '^' + P.power.exp);
+  }
+  add('Fibonacci number', P.fib ? 'yes' : 'no');
+  add('Triangular number', P.tri ? 'yes' : 'no');
+  if (P.repunit) add('Repunit', 'yes (digits all 1)');
+  if (P.repdigit && !P.repunit) add('Repdigit', 'yes (repeated digit)');
+  if (P.classif) add('Aliquot class', P.classif);
+  if (P.isSemiprime) add('Semiprime', 'yes');
+}
+
+function renderDigits(){
+  const P = S.props;
+  const strip = $('digitStrip');
+  strip.innerHTML = '';
+  const digits = P.str.length > 60 ? P.str.slice(0,60) : P.str;
+  for (let i=0;i<digits.length;i++){
+    const d = digits[i];
+    const cell = document.createElement('div');
+    cell.className = 'digit-cell' + (d !== '0' ? ' active' : '');
+    cell.textContent = d;
+    const cnt = document.createElement('span');
+    cnt.className = 'dc';
+    cnt.textContent = P.digitDistribution[+d];
+    cell.appendChild(cnt);
+    strip.appendChild(cell);
+  }
+  const meta = $('digitMeta');
+  meta.textContent = `length ${P.digits} · leading zeros ${P.dInfo.leadingZeros} · trailing zeros ${P.dInfo.trailingZeros}`;
+}
+
+function renderChoirDescription(){
+  const P = S.props;
+  const el = $('choirDesc');
+  if (P.isZero || P.isOne || !P.complete){
+    el.textContent = 'The choir requires a complete prime factorization.';
+    return;
+  }
+  const entries = [...P.factors.entries()].sort((a,b)=> a[0] < b[0] ? -1 : 1);
+  const parts = entries.map(([p,e]) => {
+    const pe = Number(e);
+    const freq = 110 * Math.pow(2, Math.log2(Number(p)) / 4);
+    const hz = freq.toFixed(1);
+    return `${p}${pe>1?'^'+pe:''} (${hz} Hz, ${pe}×)`;
+  });
+  el.innerHTML = `<span style="color:var(--gold)">Pitch</span> is derived from each prime; ` +
+    `<span style="color:var(--gold)">multiplicity</span> from its exponent; ` +
+    `<span style="color:var(--gold)">amplitude</span> from Ω(n). ` +
+    `Voices: ${parts.join(' · ')}.`;
+}
+
+function renderLedger(){
+  const P = S.props;
+  const el = $('ledger');
+  el.innerHTML = '';
+
+  const row = (k, v) => {
+    const dt = document.createElement('dt'); dt.textContent = k;
+    const dd = document.createElement('dd'); dd.innerHTML = v;
+    el.appendChild(dt); el.appendChild(dd);
+  };
+
+  row('Established',
+    'Prime factorization (Miller–Rabin + Pollard\u2019s rho). ' +
+    'Divisor count, divisor sum, Euler φ, Möbius μ, Liouville λ, radical. ' +
+    'Digit sum, digital root, palindrome, perfect square/cube/power, ' +
+    'Fibonacci, triangular, abundant/deficient/perfect. All exact.');
+  row('Constructed',
+    'The Living Constellation is an original seeded ecosystem. ' +
+    'Its seed is derived from the digit string, not the value, ' +
+    'so leading zeros change the universe. It is not a cryptographic function.');
+  row('Interpreted',
+    'Colour, sound and composition are artistic choices. ' +
+    'They do not encode claims about the number beyond the mathematical properties listed above. ' +
+    'No numerology.');
+  row('Limits',
+    'Factorization is exact for integers up to 10¹⁵ by design. ' +
+    'Larger integers are accepted but may take a long time or return partially factored results. ' +
+    'Divisor enumeration is capped at 4096 to keep the interface responsive.');
+}
+
+function drawPortrait(){
+  const canvas = $('portraitCanvas');
+  const wrap = canvas.parentElement;
+  const size = Math.min(wrap.clientWidth, wrap.clientHeight) || 500;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = size * dpr;
+  canvas.height = size * dpr;
+  canvas.style.width = size + 'px';
+  canvas.style.height = size + 'px';
+  const g = canvas.getContext('2d');
+  g.setTransform(dpr,0,0,dpr,0,0);
+
+  g.fillStyle = '#0d0f14';
+  g.fillRect(0,0,size,size);
+
+  if (S.redact) {
+    const cx = size/2, cy = size/2;
+    g.strokeStyle = 'rgba(184,150,79,0.3)';
+    g.lineWidth = 1;
+    for (let i=0; i<12; i++) {
+      const ang = (i/12) * Math.PI * 2;
+      g.beginPath();
+      g.moveTo(cx + Math.cos(ang)*size*0.1, cy + Math.sin(ang)*size*0.1);
+      g.lineTo(cx + Math.cos(ang)*size*0.4, cy + Math.sin(ang)*size*0.4);
+      g.stroke();
+    }
+    g.fillStyle = 'rgba(242,235,221,0.5)';
+    g.font = 'italic 14px Georgia, serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('Redacted Portrait', cx, cy);
+    $('portraitCap').textContent = 'Redacted';
+    return;
+  }
+
+  const P = S.props;
+  const cx = size/2, cy = size/2;
+  const R = size * 0.38;
+
+  if (P.isZero){
+    g.fillStyle = 'rgba(242,235,221,0.5)';
+    g.font = 'italic 15px Georgia, serif';
+    g.textAlign = 'center';
+    g.fillText('zero has no factors to draw', cx, cy);
+    return;
+  }
+  if (P.isOne){
+    g.strokeStyle = 'rgba(184,150,79,0.5)';
+    g.lineWidth = 1;
+    g.beginPath(); g.arc(cx,cy,R*0.5,0,Math.PI*2); g.stroke();
+    g.fillStyle = 'rgba(242,235,221,0.6)';
+    g.font = 'italic 14px Georgia, serif';
+    g.textAlign = 'center';
+    g.fillText('the empty product', cx, cy + R*0.7);
+    return;
+  }
+
+  const dist = P.digitDistribution;
+  const total = P.digits;
+  const baseHue = (P.digitSum * 7 + Number(P.n % 360n)) % 360;
+
+  if (P.complete) {
+    const ringR = R * 0.62;
+    for (let d = 0; d < 10; d++){
+      const count = dist[d];
+      if (count === 0) continue;
+      const ang = (d/10) * Math.PI * 2 - Math.PI/2;
+      const len = (count / total) * R * 0.55 + R * 0.02;
+      const x1 = cx + Math.cos(ang) * ringR;
+      const y1 = cy + Math.sin(ang) * ringR;
+      const x2 = cx + Math.cos(ang) * (ringR + len);
+      const y2 = cy + Math.sin(ang) * (ringR + len);
+      g.strokeStyle = `hsla(${(baseHue + d*24) % 360}, 45%, ${55 + d*2}%, ${0.35 + 0.5*count/total})`;
+      g.lineWidth = Math.max(1.5, R*0.012);
+      g.beginPath(); g.moveTo(x1,y1); g.lineTo(x2,y2); g.stroke();
+      g.fillStyle = `hsla(${(baseHue + d*24) % 360}, 50%, 70%, ${0.4 + 0.6*count/total})`;
+      g.beginPath(); g.arc(x2, y2, Math.max(1.5, R*0.008), 0, Math.PI*2); g.fill();
+      g.fillStyle = `hsla(${(baseHue + d*24) % 360}, 40%, 75%, 0.55)`;
+      g.font = `${Math.max(9, R*0.035)}px "SF Mono", monospace`;
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      const lx = cx + Math.cos(ang) * (ringR + len + R*0.06);
+      const ly = cy + Math.sin(ang) * (ringR + len + R*0.06);
+      g.fillText(d.toString(), lx, ly);
+    }
+
+    const entries = [...P.factors.entries()].sort((a,b) => a[0] < b[0] ? -1 : 1);
+    const arcR = R * 0.92;
+    let arcStart = -Math.PI/2;
+    for (const [p,e] of entries){
+      const span = (Number(e) / P.bigOmega) * Math.PI * 2;
+      const hue = (baseHue + (Number(p) * 137) % 360) % 360;
+      g.strokeStyle = `hsla(${hue}, 45%, 60%, 0.55)`;
+      g.lineWidth = Math.max(2, R*0.018);
+      g.beginPath();
+      g.arc(cx, cy, arcR, arcStart, arcStart + span);
+      g.stroke();
+      g.strokeStyle = `hsla(${hue}, 50%, 70%, 0.7)`;
+      g.lineWidth = 1;
+      const tx = cx + Math.cos(arcStart) * (arcR - R*0.02);
+      const ty = cy + Math.sin(arcStart) * (arcR - R*0.02);
+      const tx2 = cx + Math.cos(arcStart) * (arcR + R*0.02);
+      const ty2 = cy + Math.sin(arcStart) * (arcR + R*0.02);
+      g.beginPath(); g.moveTo(tx,ty); g.lineTo(tx2,ty2); g.stroke();
+      const mid = arcStart + span/2;
+      const lx = cx + Math.cos(mid) * (arcR + R*0.08);
+      const ly = cy + Math.sin(mid) * (arcR + R*0.08);
+      g.fillStyle = `hsla(${hue}, 50%, 75%, 0.75)`;
+      g.font = `${Math.max(9, R*0.032)}px "SF Mono", monospace`;
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(p.toString() + (e > 1n ? '^' + e : ''), lx, ly);
+      arcStart += span;
+    }
+  }
+
+  const displayStr = P.str.length > 18 ? P.str.slice(0, 8) + '…' + P.str.slice(-7) : P.str;
+  g.fillStyle = 'rgba(242,235,221,0.92)';
+  g.font = `${Math.max(11, Math.min(R*0.13, size * 0.045))}px "SF Mono", monospace`;
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(displayStr, cx, cy - R*0.02);
+
+  g.fillStyle = 'rgba(184,150,79,0.75)';
+  g.font = `italic ${Math.max(9, R*0.035)}px Georgia, serif`;
+  const cls = P.isZero ? 'zero' : P.isOne ? 'the unit' : P.prime ? 'prime' : 'composite';
+  g.fillText(cls, cx, cy + R*0.13);
+
+  const cap = $('portraitCap');
+  const capParts = [];
+  capParts.push(`τ=${P.dcount !== null ? P.dcount : 'unknown'}`);
+  if (P.dsum !== null) capParts.push(`σ=${P.dsum}`);
+  else capParts.push(`σ (computed)`);
+  capParts.push(`φ=${P.phi !== null ? P.phi : 'unknown'}`);
+  cap.textContent = capParts.join('  ·  ') + '  ·  deterministic';
+}
+
+let sim = null;
+let simRAF = null;
+
+function initSimulation(){
+  const canvas = $('simCanvas');
+  const wrap = canvas.parentElement;
+  const size = Math.min(wrap.clientWidth, wrap.clientHeight) || 500;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = size * dpr;
+  canvas.height = size * dpr;
+  canvas.style.width = size + 'px';
+  canvas.style.height = size + 'px';
+
+  if (simRAF) cancelAnimationFrame(simRAF);
+
+  const P = S.props;
+  const seed = S.seed;
+  let rng = mulberry32(seed);
+
+  const quanta = [];
+  if (P.isZero || P.isOne || !P.complete){
+    for (let i=0;i<3;i++) quanta.push(mk(2, rng()*TAU, (rng()-0.5)*0.4, (rng()-0.5)*0.4));
+  } else {
+    for (const [p,e] of P.factors){
+      const pe = Number(e);
+      for (let i=0;i<Math.min(pe, 8);i++){
+        const q = Math.min(64, Math.max(2, Number(p) % 64 || 2));
+        quanta.push(mk(q, rng()*TAU, (rng()-0.5)*0.6, (rng()-0.5)*0.6));
+      }
+    }
+    for (const d of P.dInfo.digits){
+      if (quanta.length >= 60) break;
+      const q = Math.min(64, Math.max(2, d*7 + 2));
+      quanta.push(mk(q, rng()*TAU, (rng()-0.5)*0.8, (rng()-0.5)*0.8));
+    }
+  }
+
+  sim = {
+    quanta, rng, size, dpr, canvas, g: canvas.getContext('2d'),
+    t: 0, last: performance.now(), seed,
+    pointer: { active:false, x:0, y:0 },
+    paused: false,
+    fusions: 0, fissions: 0,
+  };
+  canvas.style.touchAction = 'none';
+  canvas.addEventListener('pointerdown', e => {
+    const r = canvas.getBoundingClientRect();
+    sim.pointer.x = (e.clientX - r.left) / r.width * 2 - 1;
+    sim.pointer.y = (e.clientY - r.top) / r.height * 2 - 1;
+    sim.pointer.active = true;
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!sim.pointer.active) return;
+    const r = canvas.getBoundingClientRect();
+    sim.pointer.x = (e.clientX - r.left) / r.width * 2 - 1;
+    sim.pointer.y = (e.clientY - r.top) / r.height * 2 - 1;
+  });
+  canvas.addEventListener('pointerup', () => { sim.pointer.active = false; });
+  canvas.addEventListener('pointerleave', () => { sim.pointer.active = false; });
+
+  simRAF = requestAnimationFrame(simLoop);
+}
+
+function mk(q, th, x, y){
+  return { q, th, x, y, vx:0, vy:0, age:0, flash:1 };
+}
+
+function mulberry32(a){
+  return function(){
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a>>>15, 1 | a);
+    t = t + Math.imul(t ^ t>>>7, 61 | t) ^ t;
+    return ((t ^ t>>>14) >>> 0) / 4294967296;
+  };
+}
+
+const SIM_QMAX = 64;
+const SIM_SPF = new Int16Array(SIM_QMAX+1);
+const SIM_OMEGA = new Int8Array(SIM_QMAX+1);
+for (let i=2;i<=SIM_QMAX;i++) if (SIM_SPF[i]===0)
+  for (let j=i;j<=SIM_QMAX;j+=i) if (SIM_SPF[j]===0) SIM_SPF[j]=i;
+SIM_SPF[1]=1;
+for (let q=2;q<=SIM_QMAX;q++) SIM_OMEGA[q] = SIM_OMEGA[q/SIM_SPF[q]] + 1;
+
+function omegaSim(q){ return 0.42 * (1 + SIM_OMEGA[q]); }
+function gcdSim(a,b){ while(b){ const t=a%b; a=b; b=t; } return a; }
+
+function simStep(s, dt){
+  const n = s.quanta.length;
+  if (n === 0) return;
+
+  for (let i=0;i<n;i++){
+    const p = s.quanta[i];
+    let drive = 0;
+    for (let j=0;j<n;j++){
+      if (i===j) continue;
+      const o = s.quanta[j];
+      const w = 0.12 + 0.88 * Math.log(1+gcdSim(p.q,o.q)) / Math.log(1+SIM_QMAX);
+      drive += w * Math.sin(o.th - p.th);
+    }
+    p.th += (omegaSim(p.q) + 0.45 * drive / Math.max(1, n-1)) * dt;
+    p.th = ((p.th % TAU) + TAU) % TAU;
+    p.age += dt;
+    if (p.flash > 0) p.flash -= dt * 0.9;
+  }
+
+  if (s.pointer.active){
+    let re = 0, im = 0, cnt = 0;
+    for (const p of s.quanta){
+      const dx = p.x - s.pointer.x, dy = p.y - s.pointer.y;
+      if (dx*dx + dy*dy < 0.25){
+        re += Math.cos(p.th); im += Math.sin(p.th); cnt++;
+      }
+    }
+    if (cnt){
+      const tgt = Math.atan2(im, re);
+      for (const p of s.quanta){
+        const dx = p.x - s.pointer.x, dy = p.y - s.pointer.y;
+        const d2 = dx*dx + dy*dy;
+        if (d2 < 0.25){
+          const f = 1 - Math.sqrt(d2)/0.5;
+          p.th += f*f * 2.0 * Math.sin(tgt - p.th) * dt;
+        }
+      }
+    }
+  }
+
+  for (const p of s.quanta){ p.fx = 0; p.fy = 0; }
+  for (let i=0;i<n;i++){
+    const a = s.quanta[i];
+    for (let j=i+1;j<n;j++){
+      const b = s.quanta[j];
+      let dx = b.x - a.x, dy = b.y - a.y;
+      let d2 = dx*dx + dy*dy;
+      if (d2 < 1e-6){ dx = s.rng()-0.5; dy = s.rng()-0.5; d2 = 1e-3; }
+      const d = Math.sqrt(d2);
+      let dd = Math.abs(a.th - b.th);
+      if (dd > Math.PI) dd = TAU - dd;
+      const coh = 0.5 + 0.5*Math.cos(dd);
+      const w = 0.15 + 0.85 * Math.log(1+gcdSim(a.q,b.q)) / Math.log(1+SIM_QMAX);
+      const f = 0.008/d2 - 0.020*w*coh/d;
+      const fx = f*dx/d, fy = f*dy/d;
+      a.fx += fx; a.fy += fy;
+      b.fx -= fx; b.fy -= fy;
+    }
+  }
+  for (const p of s.quanta){
+    p.fx -= p.x * 0.6;
+    p.fy -= p.y * 0.6;
+    p.vx = p.vx*0.86 + p.fx*0.12;
+    p.vy = p.vy*0.86 + p.fy*0.12;
+    p.x += p.vx; p.y += p.vy;
+    const d = Math.hypot(p.x, p.y);
+    if (d > 0.92){ p.x *= 0.92/d; p.y *= 0.92/d; p.vx *= 0.4; p.vy *= 0.4; }
+  }
+
+  if (n < 70 && s.rng() < 0.55){
+    const i = Math.floor(s.rng()*n);
+    const j = Math.floor(s.rng()*n);
+    if (i !== j){
+      const a = s.quanta[i], b = s.quanta[j];
+      if (a.q + b.q <= SIM_QMAX){
+        let dd = Math.abs(a.th - b.th);
+        if (dd > Math.PI) dd = TAU - dd;
+        if (dd < 0.55 && s.rng() < 0.12){
+          const q = a.q + b.q;
+          const th = Math.atan2(Math.sin(a.th)*a.q + Math.sin(b.th)*b.q,
+                                Math.cos(a.th)*a.q + Math.cos(b.th)*b.q);
+          s.quanta.splice(Math.max(i,j),1);
+          s.quanta.splice(Math.min(i,j),1);
+          s.quanta.push(mk(q, th, a.x*0.5+b.x*0.5, a.y*0.5+b.y*0.5));
+          s.fusions++;
+        }
+      }
+    }
+  }
+
+  if (n < 120 && s.rng() < 0.18){
+    const i = Math.floor(s.rng()*n);
+    const p = s.quanta[i];
+    if (SIM_OMEGA[p.q] >= 2){
+      let d = 0;
+      for (let k=2;k*k<=p.q;k++) if (p.q % k === 0) d = k;
+      if (d){
+        const a = Math.min(d, p.q/d), b = Math.max(d, p.q/d);
+        const kick = 0.5 + s.rng()*0.4;
+        s.quanta.splice(i,1);
+        s.quanta.push(mk(a, p.th - kick, p.x + (s.rng()-0.5)*0.1, p.y + (s.rng()-0.5)*0.1));
+        s.quanta.push(mk(b, p.th + kick, p.x + (s.rng()-0.5)*0.1, p.y + (s.rng()-0.5)*0.1));
+        s.fissions++;
+      }
+    }
+  }
+}
+
+function simLoop(t){
+  if (!sim) return;
+  const dtReal = Math.min(0.05, (t - sim.last)/1000);
+  sim.last = t;
+  if (!sim.paused && !S.reducedMotion){
+    sim.t += dtReal;
+    simStep(sim, dtReal);
+  }
+  simRender();
+  simRAF = requestAnimationFrame(simLoop);
+}
+
+function simRender(){
+  if (!sim) return;
+  const s = sim;
+  const g = s.g;
+  const size = s.size;
+  g.setTransform(s.dpr,0,0,s.dpr,0,0);
+  g.fillStyle = '#0d0f14';
+  g.fillRect(0,0,size,size);
+
+  const cx = size/2, cy = size/2;
+  const R = size * 0.45;
+
+  g.strokeStyle = 'rgba(90,114,145,0.12)';
+  g.lineWidth = 1;
+  g.beginPath(); g.arc(cx,cy,R*0.98,0,Math.PI*2); g.stroke();
+  g.beginPath(); g.arc(cx,cy,R*0.5,0,Math.PI*2); g.stroke();
+
+  const n = s.quanta.length;
+  for (let i=0;i<n;i++){
+    const a = s.quanta[i];
+    for (let j=i+1;j<n;j++){
+      const b = s.quanta[j];
+      const dd = Math.abs(a.th - b.th);
+      const w = 0.12 + 0.88 * Math.log(1+gcdSim(a.q,b.q)) / Math.log(1+SIM_QMAX);
+      if (w < 0.4) continue;
+      let dphase = Math.abs(a.th - b.th);
+      if (dphase > Math.PI) dphase = TAU - dphase;
+      const coh = Math.cos(dphase);
+      if (coh < 0.5) continue;
+      const al = (w - 0.4) * 1.4 * coh * coh * 0.5;
+      if (al < 0.03) continue;
+      const ax = cx + a.x*R, ay = cy + a.y*R;
+      const bx = cx + b.x*R, by = cy + b.y*R;
+      g.strokeStyle = `rgba(140,180,220,${al})`;
+      g.lineWidth = 1;
+      g.beginPath(); g.moveTo(ax,ay); g.lineTo(bx,by); g.stroke();
+    }
+  }
+
+  for (const p of s.quanta){
+    const x = cx + p.x*R, y = cy + p.y*R;
+    const hue = hueOfSim(p.q);
+    const rad = 2.4 + 1.7*Math.log2(p.q) + p.flash*3;
+    g.globalCompositeOperation = 'lighter';
+    const grd = g.createRadialGradient(x,y,0,x,y,rad*2.4);
+    grd.addColorStop(0, `hsla(${hue},95%,88%,0.9)`);
+    grd.addColorStop(0.4, `hsla(${hue},90%,60%,0.28)`);
+    grd.addColorStop(1, `hsla(${hue},90%,50%,0)`);
+    g.fillStyle = grd;
+    g.beginPath(); g.arc(x,y,rad*2.4,0,Math.PI*2); g.fill();
+    g.globalCompositeOperation = 'source-over';
+    g.fillStyle = `hsla(${hue},100%,92%,0.95)`;
+    g.beginPath(); g.arc(x,y,Math.max(1.2,rad*0.28),0,Math.PI*2); g.fill();
+  }
+
+  if (s.pointer.active){
+    const px = cx + s.pointer.x*R, py = cy + s.pointer.y*R;
+    g.strokeStyle = 'rgba(184,150,79,0.4)';
+    g.lineWidth = 1;
+    g.beginPath(); g.arc(px,py,R*0.5,0,Math.PI*2); g.stroke();
+  }
+
+  const cap = $('simCap');
+  if (cap){
+    cap.textContent = `seed ${s.seed.toString(16)} · quanta ${s.quanta.length} · fusions ${s.fusions} · fissions ${s.fissions}`;
+  }
+}
+
+const HUE_SIM = {2:196,3:266,5:314,7:352,11:26,13:152,17:178,19:232,23:288,29:78,31:104,37:60,41:330,43:12,47:210,53:250,59:300,61:170};
+function hueOfSim(q){
+  if (SIM_OMEGA[q] <= 1) return 45;
+  const s = SIM_SPF[q];
+  return HUE_SIM[s] !== undefined ? HUE_SIM[s] : (s*37) % 360;
+}
+
+let audioCtx = null;
+let choir = null;
+
+function ensureAudio(){
+  if (audioCtx) return audioCtx;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  audioCtx = new AC();
+  return audioCtx;
+}
+
+function stopChoir(){
+  if (choir){
+    for (const v of choir.voices){
+      try { v.osc.stop(); } catch(e){}
+    }
+    try { choir.master.disconnect(); } catch(e){}
+    choir = null;
+  }
+  const btn = $('playChoir');
+  btn.textContent = '▶ Play choir';
+  btn.setAttribute('aria-pressed','false');
+  $('audioState').textContent = '';
+}
+
+function playChoir(){
+  if (!S.audioEnabled) return;
+  const ac = ensureAudio();
+  if (!ac) { $('audioState').textContent = 'Web Audio unavailable'; return; }
+  if (ac.state === 'suspended') ac.resume();
+
+  stopChoir();
+
+  const P = S.props;
+  if (P.isZero || P.isOne || !P.complete){
+    $('audioState').textContent = 'silent (incomplete or empty)';
+    return;
+  }
+
+  const master = ac.createGain();
+  master.gain.value = 0;
+  const lp = ac.createBiquadFilter();
+  lp.type = 'lowpass'; lp.frequency.value = 2000; lp.Q.value = 0.7;
+  master.connect(lp); lp.connect(ac.destination);
+
+  const voices = [];
+  const entries = [...P.factors.entries()].sort((a,b) => Number(a[0]) - Number(b[0]));
+  const baseFreq = 110;
+
+  entries.forEach(([p, e], i) => {
+    const pe = Number(e);
+    const freq = baseFreq * Math.pow(2, Math.log2(Number(p)) / 4);
+    const osc = ac.createOscillator();
+    osc.type = i % 2 === 0 ? 'sine' : 'triangle';
+    osc.frequency.value = freq;
+    const gain = ac.createGain();
+    gain.gain.value = 0;
+    osc.connect(gain); gain.connect(master);
+    osc.start();
+    const target = Math.min(0.06, 0.035 + 0.012 * pe) * (1 / Math.sqrt(entries.length));
+    gain.gain.setTargetAtTime(target, ac.currentTime, 0.5);
+    voices.push({ osc, gain });
+    const osc2 = ac.createOscillator();
+    osc2.type = 'sine';
+    osc2.frequency.value = freq * 2;
+    const g2 = ac.createGain();
+    g2.gain.value = 0;
+    osc2.connect(g2); g2.connect(master);
+    osc2.start();
+    g2.gain.setTargetAtTime(target * 0.3, ac.currentTime, 0.7);
+    voices.push({ osc: osc2, gain: g2 });
+  });
+
+  master.gain.setTargetAtTime(0.85, ac.currentTime, 1.2);
+  choir = { voices, master, lp };
+
+  const btn = $('playChoir');
+  btn.textContent = '■ Stop choir';
+  btn.setAttribute('aria-pressed','true');
+  $('audioState').textContent = `playing · ${entries.length} voices`;
+}
+
+async function addEncounter(str){
+  const raw = String(str).trim();
+  const st = $('addStatus');
+  if (!/^[0-9]+$/.test(raw) || raw === ''){ st.textContent = 'Digits only.'; st.className='status warn'; return; }
+  if (S.encounters.some(e => e.str === raw)){ st.textContent = 'Already present.'; st.className='status warn'; return; }
+  if (S.encounters.length >= 6){ st.textContent = 'Six companions is the maximum.'; st.className='status warn'; return; }
+  
+  const cleanStr = raw.replace(/^0+/, '') || '0';
+  const big = BigInt(cleanStr);
+  
+  st.textContent = 'Computing…';
+  st.className = 'status';
+  
+  if (currentWorker) currentWorker.terminate();
+  currentId++;
+  const id = currentId;
+  
+  currentWorker = new Worker(workerUrl);
+  currentWorker.onmessage = function(e) {
+    if (e.data.id !== id) return;
+    const { factors, complete } = e.data;
+    currentWorker.terminate();
+    currentWorker = null;
+    
+    if (!complete) {
+      st.textContent = 'Could not completely factor that number.';
+      st.className = 'status warn';
+      return;
+    }
+    
+    const bigFactors = new Map();
+    for (const k in factors) bigFactors.set(BigInt(k), BigInt(factors[k]));
+    
+    const enc = { str: raw, n: big, factors: bigFactors };
+    enc.gcd = gcdBig(S.n, big);
+    enc.lcm = lcmBig(S.n, big);
+    enc.sharedPrimes = [];
+    for (const [p] of bigFactors) if (S.factors.has(p)) enc.sharedPrimes.push(p);
+    
+    S.encounters.push(enc);
+    renderEncounters();
+    st.textContent = '';
+    drawEncounters();
+  };
+  
+  currentWorker.postMessage({ id, nStr: cleanStr });
+}
+
+function renderEncounters(){
+  const list = $('encounterList');
+  list.innerHTML = '';
+  if (S.encounters.length === 0){
+    const empty = document.createElement('div');
+    empty.className = 'enc-row';
+    empty.style.gridTemplateColumns = '1fr';
+    empty.style.color = 'var(--ivory-dim)';
+    empty.style.opacity = '0.5';
+    empty.style.fontFamily = 'SF Mono, monospace';
+    empty.style.fontSize = '11px';
+    empty.textContent = 'No companions yet. Add a number to see gcd, lcm and shared primes.';
+    list.appendChild(empty);
+    return;
+  }
+  for (const enc of S.encounters){
+    const row = document.createElement('div');
+    row.className = 'enc-row';
+    const numDiv = document.createElement('div');
+    numDiv.className = 'num';
+    numDiv.textContent = enc.str;
+    const relDiv = document.createElement('div');
+    relDiv.className = 'rel';
+    const shared = enc.sharedPrimes.length ? enc.sharedPrimes.map(p=>p.toString()).join(', ') : 'none';
+    relDiv.innerHTML = `gcd <b>${enc.gcd.toString()}</b> · lcm <b>${enc.lcm.toString().slice(0,18)}${enc.lcm.toString().length>18?'…':''}</b><br>shared primes: ${shared}`;
+    const xBtn = document.createElement('button');
+    xBtn.className = 'btn small';
+    xBtn.textContent = 'Remove';
+    xBtn.onclick = () => { S.encounters = S.encounters.filter(e => e !== enc); renderEncounters(); drawEncounters(); };
+    const xWrap = document.createElement('div');
+    xWrap.className = 'x';
+    xWrap.appendChild(xBtn);
+    row.appendChild(numDiv); row.appendChild(relDiv); row.appendChild(xWrap);
+    list.appendChild(row);
+  }
+}
+
+function drawEncounters() {
+  const canvas = $('encCanvas');
+  const wrap = canvas.parentElement;
+  const w = wrap.clientWidth;
+  const h = 240;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  canvas.style.width = w + 'px';
+  canvas.style.height = h + 'px';
+  const g = canvas.getContext('2d');
+  g.setTransform(dpr,0,0,dpr,0,0);
+  
+  g.fillStyle = '#0d0f14';
+  g.fillRect(0,0,w,h);
+  
+  const cx = w/2, cy = h/2;
+  const r = Math.min(w,h)*0.35;
+  
+  const n = S.encounters.length;
+  if (n === 0) return;
+  
+  const angleStep = (Math.PI * 2) / n;
+  
+  for (let i=0; i<n; i++) {
+    const ang = i * angleStep - Math.PI/2;
+    const ex = cx + Math.cos(ang)*r;
+    const ey = cy + Math.sin(ang)*r;
+    
+    const gcd = S.encounters[i].gcd;
+    const thickness = 1 + Math.log2(Number(gcd) || 1);
+    g.lineWidth = thickness;
+    g.strokeStyle = gcd > 1n ? 'rgba(94,154,148,0.6)' : 'rgba(242,235,221,0.1)';
+    g.beginPath();
+    g.moveTo(cx, cy);
+    g.lineTo(ex, ey);
+    g.stroke();
+  }
+  
+  g.fillStyle = '#b8964f';
+  g.beginPath();
+  g.arc(cx, cy, 8, 0, Math.PI*2);
+  g.fill();
+  
+  for (let i=0; i<n; i++) {
+    const ang = i * angleStep - Math.PI/2;
+    const ex = cx + Math.cos(ang)*r;
+    const ey = cy + Math.sin(ang)*r;
+    
+    g.fillStyle = '#5a7291';
+    g.beginPath();
+    g.arc(ex, ey, 6, 0, Math.PI*2);
+    g.fill();
+    
+    g.fillStyle = 'rgba(242,235,221,0.7)';
+    g.font = '10px "SF Mono", monospace';
+    g.textAlign = 'center';
+    const label = S.encounters[i].str.length > 8 ? S.encounters[i].str.slice(0,7) + '…' : S.encounters[i].str;
+    g.fillText(label, ex, ey + 18);
+  }
+}
+
+function downloadBlob(blob, filename){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 500);
+}
+
+function exportPng(){
+  const canvas = $('portraitCanvas');
+  canvas.toBlob(blob => {
+    if (!blob) return;
+    const id = S.redact ? 'redacted' : 'private';
+    downloadBlob(blob, `arithmetic-portrait_${id}.png`);
+  }, 'image/png');
+}
+
+function exportCertificate(){
+  const P = S.props;
+  const w = 1400, h = 900;
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#0d0f14'; g.fillRect(0,0,w,h);
+  g.strokeStyle = 'rgba(242,235,221,0.14)';
+  g.lineWidth = 1;
+  g.strokeRect(50,50,w-100,h-100);
+
+  g.fillStyle = 'rgba(184,150,79,0.85)';
+  g.font = '11px "SF Mono", monospace';
+  g.textAlign = 'left';
+  g.fillText('SIMPLE MINDS STUDIOS  ·  MATHEMATICAL OBSERVATORY', 80, 100);
+  g.fillStyle = 'rgba(242,235,221,0.5)';
+  g.font = 'italic 15px Georgia, serif';
+  g.fillText('Certificate of Arithmetic Being', 80, 132);
+
+  g.fillStyle = 'rgba(242,235,221,0.9)';
+  g.font = '48px "SF Mono", monospace';
+  const shown = S.redact ? '— redacted —' : P.str;
+  g.fillText(shown.slice(0, 28), 80, 220);
+  if (P.str.length > 28 && !S.redact){
+    g.font = '14px "SF Mono", monospace';
+    g.fillStyle = 'rgba(242,235,221,0.5)';
+    g.fillText(P.str.slice(28, 80) + (P.str.length > 80 ? '…' : ''), 80, 250);
+  }
+
+  if (!S.redact && P.complete) {
+    g.fillStyle = 'rgba(184,150,79,0.7)';
+    g.font = '11px "SF Mono", monospace';
+    g.fillText('PRIME FACTORIZATION', 80, 310);
+    g.fillStyle = 'rgba(242,235,221,0.9)';
+    g.font = '24px "SF Mono", monospace';
+    const entries = [...P.factors.entries()].sort((a,b)=> a[0]<b[0]?-1:1);
+    const fStr = entries.map(([p,e]) => p.toString() + (e>1n?'^'+e:'')).join(' × ');
+    g.fillText(fStr.slice(0, 60) + (fStr.length>60?'…':''), 80, 350);
+  }
+
+  if (!S.redact) {
+    g.fillStyle = 'rgba(242,235,221,0.45)';
+    g.font = '10px "SF Mono", monospace';
+    g.fillText('DIGIT COUNT', 80, 420);
+    g.fillStyle = 'rgba(242,235,221,0.9)';
+    g.font = '16px "SF Mono", monospace';
+    g.fillText(P.digits.toString(), 80, 442);
+
+    g.fillStyle = 'rgba(242,235,221,0.45)';
+    g.font = '10px "SF Mono", monospace';
+    g.fillText('PALINDROME', 80, 500);
+    g.fillStyle = 'rgba(242,235,221,0.9)';
+    g.font = '16px "SF Mono", monospace';
+    g.fillText(P.pal ? 'yes' : 'no', 80, 522);
+  }
+
+  g.fillStyle = 'rgba(242,235,221,0.35)';
+  g.font = '10px "SF Mono", monospace';
+  if (!S.redact) {
+    g.fillText(`seed ${S.seed.toString(16)}  ·  ${new Date().toISOString().slice(0,10)}  ·  all computation local`, 80, h-80);
+  } else {
+    g.fillText(`redacted  ·  ${new Date().toISOString().slice(0,10)}  ·  all computation local`, 80, h-80);
+  }
+  g.fillText('Established mathematics only. No numerology. No tracking.', 80, h-62);
+
+  cv.toBlob(blob => {
+    if (!blob) return;
+    const id = S.redact ? 'redacted' : 'private';
+    downloadBlob(blob, `arithmetic-certificate_${id}.png`);
+  }, 'image/png');
+}
+
+function exportJson(){
+  const P = S.props;
+  const obj = {
+    title: 'The Arithmetic of Being',
+    version: 1,
+    generated: new Date().toISOString(),
+    redacted: S.redact,
+  };
+  
+  if (!S.redact) {
+    obj.number = S.inputStr;
+    obj.digitSequence = S.inputStr;
+    obj.seed = S.seed;
+    obj.mathematical = {
+      value: P.n.toString(),
+      factorization: P.complete ? Object.fromEntries([...P.factors.entries()].map(([p,e]) => [p.toString(), Number(e)])) : 'incomplete',
+      classification: P.isZero ? 'zero' : P.isOne ? 'unit' : P.prime ? 'prime' : 'composite',
+      divisorCount: P.dcount !== null ? P.dcount.toString() : 'unknown',
+      divisorSum: P.dsum !== null ? P.dsum.toString() : 'unknown',
+      eulerPhi: P.phi !== null ? P.phi.toString() : 'unknown',
+      radical: P.radicalN.toString(),
+      mobius: P.mu,
+      liouville: P.li,
+      omegaDistinct: P.omega,
+      omegaTotal: P.bigOmega,
+      digitSum: P.digitSum,
+      digitalRoot: P.dr.toString(),
+      digitCount: P.digits,
+      digitDistribution: P.digitDistribution,
+      palindrome: P.pal,
+      perfectSquare: P.square,
+      perfectCube: P.cube,
+      perfectPower: P.power ? { base: P.power.base.toString(), exp: P.power.exp.toString() } : null,
+      fibonacci: P.fib,
+      triangular: P.tri,
+      repunit: P.repunit,
+      repdigit: P.repdigit,
+      aliquotClass: P.classif,
+      semiprime: P.isSemiprime,
+    };
+    obj.encounters = S.encounters.map(e => ({
+      number: e.str,
+      gcd: e.gcd.toString(),
+      lcm: e.lcm.toString(),
+      sharedPrimes: e.sharedPrimes.map(p => p.toString()),
+    }));
+  }
+  
+  obj.caveats = [
+    'The Living Constellation is an emergent simulation, not a deterministic function of the number.',
+    'Colour, sound and composition are artistic choices with no numerological claim.',
+    'Factorization is exact for integers up to 10^15 by design.',
+    'Divisor enumeration is capped at 4096 for interface performance.',
+  ];
+  
+  const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+  const id = S.redact ? 'redacted' : 'private';
+  downloadBlob(blob, `arithmetic-record_${id}.json`);
+}
+
+computeBtn.addEventListener('click', () => compute(numInput.value));
+numInput.addEventListener('keydown', e => { if (e.key === 'Enter') compute(numInput.value); });
+
+document.querySelectorAll('.chip').forEach(c => {
+  c.addEventListener('click', () => {
+    numInput.value = c.dataset.num;
+    compute(c.dataset.num);
+  });
+});
+
+$('playChoir').addEventListener('click', () => {
+  if (choir) stopChoir(); else playChoir();
+});
+$('audioToggle').addEventListener('change', e => {
+  S.audioEnabled = e.target.checked;
+  if (!S.audioEnabled) stopChoir();
+});
+$('motionToggle').addEventListener('change', e => {
+  S.reducedMotion = e.target.checked;
+  if (sim) sim.paused = S.reducedMotion;
+});
+if (window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+  S.reducedMotion = true;
+  $('motionToggle').checked = true;
+}
+
+$('addBtn').addEventListener('click', () => {
+  const v = $('addNum').value;
+  addEncounter(v);
+  $('addNum').value = '';
+});
+$('addNum').addEventListener('keydown', e => { if (e.key === 'Enter'){ $('addBtn').click(); } });
+
+$('redactToggle').addEventListener('change', e => {
+  S.redact = e.target.checked;
+  drawPortrait();
+});
+
+$('exportPng').addEventListener('click', exportPng);
+$('exportCert').addEventListener('click', exportCertificate);
+$('exportJson').addEventListener('click', exportJson);
+
+let resizeT;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeT);
+  resizeT = setTimeout(() => {
+    if (S.props){ drawPortrait(); initSimulation(); drawEncounters(); }
+  }, 200);
+});
+
+numInput.focus();
+
+})();
+</script>
+</body>
+</html>
