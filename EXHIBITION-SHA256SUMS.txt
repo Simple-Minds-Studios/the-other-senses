@@ -1,0 +1,6 @@
+7056445ce205fcd1cac1f7e4b323b4df122471027634cad1adb6e70d8c9d29da  artworks/001-a-world-unaware/index.html
+5dba6e9b81f64e9b4f1b97a5fd2ea95d88ea632215560eaf985b7107b96429b7  artworks/002-periphery/index.html
+39ab81974cd38abe8e22a4c1c481c3adc6c01742acf39112497ef1eab40c8f03  artworks/003-unborn/index.html
+7b4c00bf2ef37b07d2879203bedd0ecf917b364516fb4a42a96d53dbf35fe388  artworks/004-limen-anamnesis/index.html
+e7f89eefeb0f3a8f61c42ba830daeee108a58412098aaf6455066bdc78ef4755  artworks/005-load-bearing-doubt/index.html
+7335d9b5945a8aeb9a7395cd523baf6c95265584efa14fb7f99f676b4be7e920  artworks/006-unrule/index.html

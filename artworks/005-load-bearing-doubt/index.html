@@ -1,0 +1,132 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Load-Bearing Doubt: Exhibition Edition</title>
+<style>
+:root{--bg:#08090e;--fg:#e8e2d0;--am:#e0a458;--te:#5fb3b3;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#08090e;--fg:#e8e2d0}}
+:root[data-theme="dark"]{--bg:#08090e;--fg:#e8e2d0}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:Georgia,'Times New Roman',serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#hud{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom,0px));text-align:center;font-style:italic;font-size:15px;opacity:0;transition:opacity 1.5s;pointer-events:none;padding:0 16px}
+#tl{position:fixed;left:14px;top:calc(12px + env(safe-area-inset-top,0px));font-size:12px;letter-spacing:.18em;text-transform:uppercase;opacity:.6}
+#bt{position:fixed;right:10px;top:calc(8px + env(safe-area-inset-top,0px));display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:72vw}
+button{background:none;border:1px solid rgba(232,226,208,.35);color:var(--fg);font:inherit;font-size:12px;padding:10px 12px;min-height:40px;border-radius:2px;letter-spacing:.06em}
+.ov{position:fixed;inset:0;background:rgba(8,9,14,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;overflow:auto}
+.ov h1{font-weight:400;font-size:30px;margin:0;letter-spacing:.04em}
+.ov p{max-width:420px;line-height:1.55;margin:0;font-size:15px;opacity:.85}
+#rec{display:none}
+#rec img{max-width:90%;max-height:28vh;border:1px solid rgba(232,226,208,.25)}
+#rec textarea{width:min(92%,460px);height:15vh;background:#0d0f16;color:var(--fg);border:1px solid rgba(232,226,208,.25);font:11px monospace}
+</style></head><body>
+<canvas id="c" role="img" aria-label="Load-Bearing Doubt: a living diagram of ideas, relations and an inhabitant. Press D or the describe button for a text summary."></canvas><div id="live" aria-live="polite" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"></div><div id="tl">Load-Bearing Doubt · exhibition edition</div>
+<div id="bt"><button id="md">tap: assert</button><button id="ps">pause</button><button id="rm">motion: full</button><button id="ds">describe</button><button id="sn">sound</button><button id="pv">preserve</button></div>
+<div id="hud" aria-hidden="true"></div>
+<div class="ov" id="intro"><h1>Load-Bearing Doubt</h1>
+<p>A small architecture of ideas is already standing. Each one holds a number between doubt and certainty. Some are bound by accord, some by opposition (numerical influence, not logic), and the opposed ones stay bound.</p>
+<p>Tap empty space to plant a question. Tap an idea to assert it (or doubt it, with the toggle). Drag one onto another to join them; the work decides by ear whether they agree. Then leave it alone. Something is walking through it. Keys: Space pause, Q plant, A act on the inhabitant’s idea, T assert/doubt, D describe, M sound, P preserve, R reduced motion.</p>
+<button id="go">enter</button></div>
+<div class="ov" id="rec" role="dialog" aria-label="Preservation"><p>Impression (image), witness record (recent events only), session archive (history, compacted if very long) and checkpoint (restorable state). If downloads are blocked, press and hold the image and copy the text.</p><img id="ri" alt="Final composition of this encounter"><div><button id="v1">witness</button> <button id="v2">archive</button> <button id="v3">checkpoint</button></div><textarea id="rt" readonly aria-label="Record text"></textarea><div><button id="dp">download PNG</button> <button id="dj">download JSON</button> <button id="cp">copy</button> <button id="cl">close</button></div><textarea id="rs" placeholder="paste a checkpoint here to restore" aria-label="Checkpoint to restore"></textarea><button id="rb">restore checkpoint</button></div>
+<script>
+const cv=document.getElementById('c'),g=cv.getContext('2d'),R=Math.random,$=id=>document.getElementById(id);
+let W,H,D=Math.min(devicePixelRatio||1,2);
+function rs(){W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D;g.setTransform(D,0,0,D,0,0);g.fillStyle='#08090e';g.fillRect(0,0,W,H)}
+addEventListener('resize',rs);rs();
+const WORDS=['light','edge','before','name','because','hollow','return','weight','almost','signal','error','mirror','threshold','salt','between','origin','tilt','if','quiet','bridge','ground','seam','echo','debt'];
+const SC=[0,2,3,7,8,10,12,15,19],CONS=[0,3,4,5,7,8,9];
+let nodes=[],edges=[],ghosts=[],rooms=[],flashes=[],log=[],T=0,mode=1,drag=null,shake=0,lastAuto=0,hudT=0;
+const MAXN=22,MAXV=10,MAXG=40,MAXE=4000,MAXR=3000,EDITION='Exhibition Edition 1.0, 2026-12-07';
+let uid=0,paused=false,TX=0,vmT=0,aq=[],aqd=0,RM=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+const C={created:0,seeded:0,planted:0,auto:0,spawned:0,forgotten:0,collapsed:0,evicted:0,ghostsDropped:0,links:0,asserts:0,doubts:0},AU={started:0,stopped:0};
+let arch=[],reg=new Map(),cmp={events:0,ideas:0,fromT:null,toT:null};
+const J=(n,i)=>RM?Math.sin(n.id*12.9+i*78.2):R()*2-1;
+const MODEL='Certainty c in [0,1] per idea. Each relation (s=+1 accord, -1 opposition) adds 0.35*dt*s*(c_other-0.5) to c, computed from pre-update values; plus uniform noise scaled by sqrt(dt) and a 0.03*dt pull toward 0.5; clamped to [0.02,0.98]. Numerical influence only: not probability, logic or inference. Tension: accord edges contribute |ca-cb|; opposition edges 2*max(0,min(ca,cb)-0.5). Strain integrates (tension-0.6); strain>2.5, age>10s and >=1 relation causes collapse.';
+function ev(t,n,x){arch.push([+T.toFixed(1),t,n?n.id:null,x===undefined?null:x]);if(arch.length>MAXE){const d=arch.splice(0,1000);cmp.events+=d.length;cmp.fromT=cmp.fromT??d[0][0];cmp.toT=d[d.length-1][0]}}
+function rel(a,b,s,by){edges.push({a,b,s});C.links++;ev('link',a,[b.id,s,by])}
+function pushGhost(h){ghosts.push(h);if(ghosts.length>MAXG){ghosts.shift();C.ghostsDropped++}}
+function vm(){if(!AC)return;const top=nodes.slice().sort((a,b)=>b.m-a.m).slice(0,MAXV);nodes.forEach(n=>{if(top.includes(n))voice(n);else unvoice(n)})}
+const I={at:null,to:null,t:0,x:0,y:0,fx:0,fy:0};
+function say(s){log.push(Math.round(T)+'s · '+s);if(log.length>40)log.shift();aq.push(s);if(aq.length>6){aq.shift();aqd++}const h=$('hud');h.textContent=s;h.style.opacity=1;clearTimeout(hudT);hudT=setTimeout(()=>h.style.opacity=0,4500)}
+const freq=n=>110*Math.pow(2,n.k/12);
+/* audio */
+let AC,mg,on=false;
+function startAudio(){if(AC)return;try{AC=new(window.AudioContext||window.webkitAudioContext)();mg=AC.createGain();mg.gain.value=.6;mg.connect(AC.destination);on=true;vm()}catch(e){AC=null}}
+function voice(n){if(!AC||n.o)return;const a=AC.createOscillator(),b=AC.createOscillator(),gn=AC.createGain();a.type='sine';b.type='triangle';a.frequency.value=b.frequency.value=freq(n);gn.gain.value=0;a.connect(gn);b.connect(gn);gn.connect(mg);a.start();b.start();AU.started++;n.o={a,b,gn}}
+function unvoice(n){if(!n.o)return;const o=n.o;n.o=null;o.gn.gain.setTargetAtTime(0,AC.currentTime,.15);const t=AC.currentTime+.9;o.a.onended=()=>{AU.stopped++;try{o.a.disconnect();o.b.disconnect();o.gn.disconnect()}catch(e){}};try{o.a.stop(t);o.b.stop(t)}catch(e){}}
+function pluck(n){if(!AC||!on||TX>=8)return;TX++;const o=AC.createOscillator(),gn=AC.createGain(),t=AC.currentTime;o.frequency.value=freq(n)*2;gn.gain.setValueAtTime(.12,t);gn.gain.exponentialRampToValueAtTime(.0001,t+1.6);o.connect(gn);gn.connect(mg);o.onended=()=>{TX--;o.disconnect();gn.disconnect()};o.start(t);o.stop(t+1.7)}
+function thud(){if(!AC||!on||TX>=8)return;TX++;const t=AC.currentTime,len=Math.floor(AC.sampleRate*.8),buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(R()*2-1)*(1-i/len);const s=AC.createBufferSource(),f=AC.createBiquadFilter(),gn=AC.createGain();f.type='lowpass';f.frequency.setValueAtTime(900,t);f.frequency.exponentialRampToValueAtTime(60,t+.8);gn.gain.value=.5;s.buffer=buf;s.connect(f);f.connect(gn);gn.connect(mg);s.onended=()=>{TX--;s.disconnect();f.disconnect();gn.disconnect()};s.start(t)}
+/* world */
+function add(x,y,c,label,k,org,par){if(nodes.length>=MAXN){const v=nodes.filter(o=>!(drag&&drag.n===o)).sort((p,q)=>p.m-q.m)[0];if(v){C.evicted++;forget(v,'capacity')}}
+const n={id:++uid,x,y,vx:0,vy:0,fx:0,fy:0,c,m:1,age:0,s:0,t:0,label:label||WORDS[R()*WORDS.length|0],k:k??SC[R()*SC.length|0]};nodes.push(n);C.created++;C[{seed:'seeded',plant:'planted',auto:'auto'}[org]||'spawned']++;reg.set(n.id,{l:n.label,b:+T.toFixed(1),o:org,k:n.k,f:null,ft:null});
+if(reg.size>MAXR){let i=0;for(const[id,v]of reg){if(v.f){reg.delete(id);cmp.ideas++}if(++i>=500)break}}ev(org,n,par);return n}
+const linked=(a,b)=>edges.some(e=>(e.a===a&&e.b===b)||(e.a===b&&e.b===a));
+function bind(a,b,auto){if(a===b||linked(a,b))return;const s=CONS.includes(((a.k-b.k)%12+12)%12)?1:-1;rel(a,b,s,auto?'inhabitant':'visitor');say(`${auto?'the inhabitant':'you'} joined “${a.label}” and “${b.label}”; by ear, it chose ${s>0?'accord':'opposition'}`);pluck(a);setTimeout(()=>pluck(b),180)}
+function kill(n,f){const rg=reg.get(n.id);if(rg){rg.f=f;rg.ft=+T.toFixed(1)}nodes=nodes.filter(o=>o!==n);edges=edges.filter(e=>e.a!==n&&e.b!==n);unvoice(n);if(drag&&drag.n===n)drag=null}
+function nbrs(n){return edges.filter(e=>e.a===n||e.b===n).map(e=>e.a===n?e.b:e.a)}
+function collapse(n){say(`a foundation gave way: “${n.label}”`);C.collapsed++;ev('collapse',n);const nb=nbrs(n);nb.forEach(o=>{o.c=.5+(R()-.5)*.3;o.m=Math.min(1,o.m+.3)});nodes.forEach(o=>{const dx=o.x-n.x,dy=o.y-n.y,d=Math.hypot(dx,dy)+1;if(d<240){o.vx+=dx/d*(240-d)*.05;o.vy+=dy/d*(240-d)*.05}});pushGhost({x:n.x,y:n.y,l:1,label:n.label,k:n.k,id:n.id,born:false});if(!RM)flashes.push({x:n.x,y:n.y,t:1});thud();shake=RM?0:1;kill(n,'collapsed')}
+function forget(n,why){say(`“${n.label}” was forgotten`);C.forgotten++;ev('forget',n,why||'decay');pushGhost({x:n.x,y:n.y,l:1,label:n.label,k:n.k,id:n.id,born:why!=='capacity',nb:nbrs(n)});kill(n,'forgotten')}
+function spawn(h){h.sp=1;const o=WORDS[R()*WORDS.length|0],lab=h.label.slice(0,Math.ceil(h.label.length/2))+o.slice(Math.floor(o.length/2));const n=add(h.x+(R()-.5)*60,h.y+(R()-.5)*60,.5,lab,h.k+[-5,-2,2,5,7][R()*5|0],'spawn',h.id);(h.nb||[]).filter(o=>nodes.includes(o)).slice(0,2).forEach(o=>{rel(n,o,R()<.5?1:-1,'spawn')});say(`from what was forgotten, “${lab}” appeared`);pluck(n)}
+function room(n){rooms.push({x:n.x+(R()-.5)*40,y:n.y+(R()-.5)*40,w:40+R()*70,h:30+R()*50,d:R()*4|0})}
+function arrive(n){I.at=n;I.to=null;I.t=0;pluck(n);n.m=1;n.c+=(.5-n.c)*.25;room(n);if(R()<.3){const c=nodes.filter(o=>o!==n&&!linked(o,n)).sort((p,q)=>Math.hypot(p.x-n.x,p.y-n.y)-Math.hypot(q.x-n.x,q.y-n.y));if(c.length)bind(n,c[0],true)}}
+function pick(){const nb=nbrs(I.at),pool=nb.length?nb:nodes.filter(o=>o!==I.at);if(!pool.length)return;let w=pool.map(o=>1.05-Math.abs(2*o.c-1)),s=w.reduce((a,b)=>a+b,0)*R(),ch=pool[0];for(let i=0;i<pool.length;i++){s-=w[i];if(s<=0){ch=pool[i];break}}I.fx=I.x;I.fy=I.y;I.to=ch;I.t=0}
+function inhab(dt){if(!nodes.length)return;if(!I.at||!nodes.includes(I.at)){I.at=nodes[R()*nodes.length|0];I.to=null;I.t=0}if(I.to&&!nodes.includes(I.to)){I.to=null;I.t=0}I.t+=dt;if(I.to){const p=Math.min(1,I.t/1.6),e=p*p*(3-2*p);I.x=I.fx+(I.to.x-I.fx)*e;I.y=I.fy+(I.to.y-I.fy)*e;if(p>=1)arrive(I.to)}else{I.x=I.at.x;I.y=I.at.y;if(I.t>.8)pick()}}
+function step(dt){T+=dt;shake*=.92;
+for(const n of nodes){n.age+=dt;n.m-=dt*.014*(1+nodes.length/12);n.fx=n.fy=0;n.t=0}
+for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){const a=nodes[i],b=nodes[j];let dx=b.x-a.x,dy=b.y-a.y;const d2=dx*dx+dy*dy+80,d=Math.sqrt(d2),f=3200/d2;dx/=d;dy/=d;a.fx-=dx*f;a.fy-=dy*f;b.fx+=dx*f;b.fy+=dy*f}
+for(const e of edges){const{a,b}=e;let dx=b.x-a.x,dy=b.y-a.y;const d=Math.hypot(dx,dy)+.01,f=(d-(e.s>0?80:170))*.03;dx/=d;dy/=d;a.fx+=dx*f;a.fy+=dy*f;b.fx-=dx*f;b.fy-=dy*f;const tn=e.s>0?Math.abs(a.c-b.c):Math.max(0,Math.min(a.c,b.c)-.5)*2;a.t+=tn;b.t+=tn;const k=dt*.35*e.s,da=k*(b.c-.5),db=k*(a.c-.5);a.c+=da;b.c+=db}
+for(const n of nodes.slice()){n.fx+=(W/2-n.x)*.004;n.fy+=(H/2-n.y)*.004;for(const h of ghosts){const dx=h.x-n.x,dy=h.y-n.y,d=Math.hypot(dx,dy)+30;n.fx+=dx/d*h.l*6;n.fy+=dy/d*h.l*6}
+if(!(drag&&drag.n===n)){n.vx=(n.vx+n.fx*dt*3)*.88;n.vy=(n.vy+n.fy*dt*3)*.88;n.x=Math.max(20,Math.min(W-20,n.x+n.vx*dt*60*.3));n.y=Math.max(50,Math.min(H-40,n.y+n.vy*dt*60*.3))}
+n.c+=(R()-.5)*Math.sqrt(dt)*.0645+(.5-n.c)*dt*.03;n.c=Number.isFinite(n.c)?Math.max(.02,Math.min(.98,n.c)):.5;n.s=Math.max(0,n.s+(n.t-.6)*dt);
+if(n.s>2.5&&n.age>10&&edges.some(e=>e.a===n||e.b===n)){collapse(n);continue}
+if(n.m<0)forget(n)}
+for(const h of ghosts){h.l-=dt*.04;if(h.born&&!h.sp&&h.l<.75)spawn(h)}ghosts=ghosts.filter(h=>h.l>0);
+inhab(dt);
+if(nodes.length<6||T-lastAuto>30){lastAuto=T;if(nodes.length<14){const n=add(60+R()*(W-120),90+R()*(H-180),.5,'?'+WORDS[R()*WORDS.length|0],undefined,'auto');say(`a question surfaced on its own: “${n.label}”`)}}
+vmT-=dt;if(vmT<=0){vmT=.4;vm()}if(AC)for(const n of nodes)if(n.o){const u=1-Math.abs(2*n.c-1),t=AC.currentTime;n.o.gn.gain.setTargetAtTime(on?.05*(.25+n.c)/Math.sqrt(MAXV/6+1):0,t,.1);n.o.b.detune.setTargetAtTime(u*45,t,.1)}}
+function draw(){g.fillStyle=RM?'#08090e':'rgba(8,9,14,.05)';g.fillRect(0,0,W,H);g.save();if(shake>.02)g.translate((R()-.5)*shake*10,(R()-.5)*shake*10);
+for(const h of ghosts){g.strokeStyle=`rgba(232,226,208,${h.l*.22})`;g.lineWidth=1;for(let i=1;i<4;i++){g.beginPath();g.arc(h.x,h.y,(1-h.l)*70+i*i*5,0,7);g.stroke()}g.fillStyle=`rgba(232,226,208,${h.l*.3})`;g.font='italic 10px Georgia';g.textAlign='center';g.fillText(h.label,h.x,h.y)}
+for(const r of rooms){g.strokeStyle='rgba(224,164,88,.45)';g.lineWidth=1;const{x,y,w,h,d}=r,P=[[x,y],[x+w,y],[x+w,y+h],[x,y+h],[x,y]];g.beginPath();g.moveTo(...P[(d+1)%4]);g.lineTo(...P[(d+2)%4]);g.lineTo(...P[(d+3)%4]);g.lineTo(...P[(d+4)%4]);g.stroke()}rooms=[];
+for(const e of edges){g.setLineDash(e.s>0?[]:[5,5]);g.strokeStyle=e.s>0?'rgba(95,179,179,.4)':'rgba(224,164,88,.45)';g.lineWidth=1;g.beginPath();g.moveTo(e.a.x,e.a.y);g.lineTo(e.b.x,e.b.y);g.stroke()}g.setLineDash([]);
+for(const n of nodes){const u=1-Math.abs(2*n.c-1),cp=1+Math.floor(u*5),r=4+n.c*9;if(u<.2){g.fillStyle='#e8e2d0';g.beginPath();g.arc(n.x,n.y,r,0,7);g.fill()}else{for(let i=0;i<cp;i++){g.strokeStyle=`rgba(232,226,208,${.55/Math.sqrt(cp)})`;g.beginPath();g.arc(n.x+J(n,i)*u*8,n.y+J(n,i+9)*u*8,r*(1+J(n,i+5)*.3),0,7);g.stroke()}}
+if(n.s>1){g.strokeStyle=`rgba(224,100,70,${Math.min(1,n.s/2.5)*.7})`;g.beginPath();g.arc(n.x,n.y,r+7+n.s*2,0,7);g.stroke()}
+g.fillStyle='rgba(232,226,208,.7)';g.font='11px Georgia';g.textAlign='center';g.fillText(n.label,n.x,n.y-r-9)}
+for(const f of flashes){f.t-=.025;g.strokeStyle=`rgba(232,226,208,${Math.max(0,f.t)})`;g.beginPath();g.arc(f.x,f.y,(1-f.t)*180,0,7);g.stroke()}flashes=flashes.filter(f=>f.t>0);
+if(nodes.length){const gr=g.createRadialGradient(I.x,I.y,0,I.x,I.y,18);gr.addColorStop(0,'rgba(224,164,88,.9)');gr.addColorStop(1,'rgba(224,164,88,0)');g.fillStyle=gr;g.beginPath();g.arc(I.x,I.y,18,0,7);g.fill()}
+g.restore()}
+/* input */
+const pt=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+const near=(x,y,m)=>nodes.filter(n=>Math.hypot(n.x-x,n.y-y)<m).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];
+cv.addEventListener('pointerdown',e=>{if(paused)return;startAudio();const[x,y]=pt(e),n=near(x,y,30);if(n){drag={n,sx:x,sy:y,mv:false};cv.setPointerCapture(e.pointerId)}else{const q=add(x,y,.5,'?'+WORDS[R()*WORDS.length|0],undefined,'plant');pluck(q);say(`you planted a question: “${q.label}”`)}});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const[x,y]=pt(e);if(Math.hypot(x-drag.sx,y-drag.sy)>8)drag.mv=true;if(drag.mv){drag.n.x=x;drag.n.y=y;drag.n.vx=drag.n.vy=0}});
+cv.addEventListener('pointerup',e=>{if(!drag)return;const n=drag.n;if(drag.mv){const o=nodes.filter(m=>m!==n&&Math.hypot(m.x-n.x,m.y-n.y)<45)[0];if(o)bind(n,o,false)}else act(n);drag=null});cv.addEventListener('pointercancel',()=>{drag=null});
+$('md').onclick=()=>{mode=-mode;$('md').textContent='tap: '+(mode>0?'assert':'doubt')};
+$('sn').onclick=()=>{startAudio();if(AC){on=!on;mg.gain.setTargetAtTime(on?.6:0,AC.currentTime,.1);$('sn').style.opacity=on?1:.4}};
+$('go').onclick=()=>{$('intro').style.display='none';startAudio()};
+function act(n){const up=mode>0;n.c=up?Math.min(.98,n.c+.4):Math.max(.02,n.c-.4);n.m=1;n.s=Math.max(0,n.s-.5);C[up?'asserts':'doubts']++;ev(up?'assert':'doubt',n);pluck(n);say(`you ${up?'asserted':'doubted'} “${n.label}”`)}
+function witness(){return{kind:'P2 witness record',edition:EDITION,scope:'RECENT EVENTS ONLY (last 40 text entries). Not a session history; see archive.',session_seconds:Math.round(T),counters_cumulative:C,retained_now:{ideas:nodes.length,relations:edges.length,ghosts:ghosts.length},ideas:nodes.map(n=>({id:n.id,label:n.label,certainty:+n.c.toFixed(3),memory:+n.m.toFixed(2),pitch_semitones:n.k})),relations:edges.map(e=>({a:e.a.id,b:e.b.id,sign:e.s>0?'accord':'opposition'})),recent_events_only:log,model:MODEL}}
+function archive(){return{kind:'session archive',edition:EDITION,complete:cmp.events===0&&cmp.ideas===0,compacted_before_this_record:cmp,note:'Independent of the artwork’s forgetting: forgotten ideas stay listed with their fate. Events are [t,type,ideaId,detail]. Oldest entries are compacted into counts only beyond '+MAXE+' events / '+MAXR+' ideas.',counters_cumulative:C,audio_voices:AU,events:arch,ideas:[...reg].map(([id,v])=>({id,label:v.l,born:v.b,origin:v.o,pitch:v.k,fate:v.f||'alive',fate_t:v.ft}))}}
+function checkpoint(){return{kind:'P3 checkpoint (state restore; not deterministic replay: the artwork uses unseeded randomness)',version:2,edition:EDITION,T,uid,mode,C,AU,cmp,inhab:I.at?I.at.id:null,nodes:nodes.map(n=>({id:n.id,x:Math.round(n.x),y:Math.round(n.y),c:n.c,m:n.m,age:n.age,s:n.s,label:n.label,k:n.k})),edges:edges.map(e=>[e.a.id,e.b.id,e.s]),ghosts:ghosts.map(h=>({x:h.x,y:h.y,l:h.l,label:h.label,k:h.k,id:h.id})),arch,reg:[...reg]}}
+let rv=1;const recText=()=>JSON.stringify(rv==1?witness():rv==2?archive():checkpoint(),null,1);
+function showRec(k){rv=k;$('rt').value=recText()}
+function dl(name,blob){try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);say('download requested; if nothing saved, use hold-to-save and copy instead')}catch(e){say('downloads unavailable here; use hold-to-save and copy')}}
+function restore(txt){try{const d=JSON.parse(txt);if(!d||d.version!==2||!Array.isArray(d.nodes)||!Array.isArray(d.edges))throw 0;const num=(v,f)=>Number.isFinite(v)?v:f,cl=(v,a,b,f)=>Math.min(b,Math.max(a,num(v,f))),m=new Map();nodes.slice().forEach(unvoice);
+nodes=d.nodes.slice(0,MAXN).map(o=>{const n={id:num(o.id,0)|0,x:cl(o.x,20,W-20,W/2),y:cl(o.y,50,H-40,H/2),vx:0,vy:0,fx:0,fy:0,c:cl(o.c,.02,.98,.5),m:cl(o.m,-1,1,1),age:cl(o.age,0,1e6,0),s:cl(o.s,0,1e3,0),t:0,label:String(o.label).slice(0,24),k:cl(o.k,0,60,0)};m.set(n.id,n);return n});
+edges=d.edges.filter(e=>m.has(e[0])&&m.has(e[1])&&e[0]!==e[1]).map(e=>({a:m.get(e[0]),b:m.get(e[1]),s:e[2]>0?1:-1}));
+ghosts=(d.ghosts||[]).slice(0,MAXG).map(h=>({x:cl(h.x,0,W,W/2),y:cl(h.y,0,H,H/2),l:cl(h.l,0,1,.5),label:String(h.label).slice(0,24),k:num(h.k,0),id:h.id,born:false,sp:1}));
+Object.assign(C,d.C||{});Object.assign(cmp,d.cmp||{});arch=Array.isArray(d.arch)?d.arch.slice(-MAXE):[];reg=new Map((d.reg||[]).slice(-MAXR));uid=Math.max(num(d.uid,0),0,...nodes.map(n=>n.id));T=num(d.T,0);I.at=m.get(d.inhab)||null;I.to=null;ev('restore',null,Math.round(T));vm();say('checkpoint restored')}catch(e){say('that checkpoint could not be restored')}}
+function describe(){const u=n=>1-Math.abs(2*n.c-1),s=nodes.slice().sort((a,b)=>u(b)-u(a))[0];say(`${paused?'Paused. ':''}${nodes.length} ideas, ${edges.length} relations, ${ghosts.length} ghosts remembered. Lost so far: ${C.forgotten} forgotten, ${C.collapsed} collapsed; ${C.created} ideas ever created. ${s?`Most uncertain: “${s.label}”. `:''}${I.at?`The inhabitant is at “${I.at.label}”.`:''}`)}
+$('pv').onclick=()=>{$('ri').src=cv.toDataURL('image/png');showRec(1);$('rec').style.display='flex';$('cl').focus()};
+$('cl').onclick=()=>{$('rec').style.display='none';$('pv').focus()};
+$('v1').onclick=()=>showRec(1);$('v2').onclick=()=>showRec(2);$('v3').onclick=()=>showRec(3);
+$('dp').onclick=()=>cv.toBlob(b=>b?dl('load-bearing-doubt.png',b):say('image export unavailable'));
+$('dj').onclick=()=>dl('load-bearing-doubt-'+['','witness','archive','checkpoint'][rv]+'.json',new Blob([recText()],{type:'application/json'}));
+$('cp').onclick=()=>{const t=$('rt');t.value=recText();t.select();try{navigator.clipboard.writeText(t.value)}catch(e){try{document.execCommand('copy')}catch(_){}}};
+$('rb').onclick=()=>restore($('rs').value);
+$('ps').onclick=()=>{paused=!paused;$('ps').textContent=paused?'resume':'pause';if(AC)try{paused?AC.suspend():AC.resume()}catch(e){}say(paused?'paused':'resumed')};
+$('rm').onclick=()=>{RM=!RM;$('rm').textContent='motion: '+(RM?'reduced':'full');say('motion '+(RM?'reduced':'full'))};$('rm').textContent='motion: '+(RM?'reduced':'full');
+$('ds').onclick=describe;
+addEventListener('keydown',e=>{const k=e.key.toLowerCase(),tg=e.target.tagName;if(k==='escape'){$('rec').style.display='none';return}if(tg==='TEXTAREA'||(tg==='BUTTON'&&k===' ')||e.ctrlKey||e.metaKey||e.altKey||$('intro').style.display!=='none'||$('rec').style.display==='flex')return;
+if(k===' '){e.preventDefault();$('ps').click()}else if(k==='p')$('pv').click();else if(k==='m')$('sn').click();else if(k==='d')describe();else if(k==='t')$('md').click();else if(k==='r')$('rm').click();else if(k==='q'&&!paused){startAudio();const q=add(60+R()*(W-120),90+R()*(H-180),.5,'?'+WORDS[R()*WORDS.length|0],undefined,'plant');pluck(q);say(`you planted a question: “${q.label}”`)}else if(k==='a'&&!paused&&I.at)act(I.at)});
+setInterval(()=>{if(aq.length){$('live').textContent=(aqd?aqd+' earlier events omitted. ':'')+aq.join('. ');aq=[];aqd=0}},2000);
+/* seed */
+for(let i=0;i<7;i++)add(W*.2+R()*W*.6,H*.25+R()*H*.5,.3+R()*.5,null,undefined,'seed');
+for(let i=0;i<9;i++){const a=nodes[R()*7|0],b=nodes[R()*7|0];if(a!==b&&!linked(a,b))rel(a,b,R()<.5?1:-1,'seed')}
+let last=performance.now();(function f(now){const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;if(!paused){step(dt*(RM?.5:1));draw()}requestAnimationFrame(f)})(last);
+</script></body></html>

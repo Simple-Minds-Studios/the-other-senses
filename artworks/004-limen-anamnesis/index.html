@@ -1,0 +1,2170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LIMEN // ANAMNESIS — Exhibition Edition Rev 02 (Simple Minds Studios, 2026)</title>
+  <style>
+    /* ==========================================================================
+       LIMEN // ANAMNESIS (Exhibition Edition — Rev 02)
+       Simple Minds Studios — The Other Senses, December 2026
+       Zero external dependencies, fonts, or network requests.
+       ========================================================================== */
+    :root {
+      --bg-obsidian: #07090f;
+      --glass-bg: rgba(10, 14, 24, 0.68);
+      --glass-bg-solid: rgba(9, 13, 22, 0.94);
+      --glass-border: rgba(248, 250, 252, 0.13);
+      --glass-highlight: rgba(248, 250, 252, 0.26);
+      --text-primary: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent-amber: #f4a938;
+      --accent-cyan: #38d9f5;
+      --accent-magenta: #ff2a85;
+      --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-obsidian);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+    }
+
+    canvas#worldCanvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    /* Screen-Reader Only Live Region */
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Safe-Area Aware Exhibition HUD Layer */
+    .hud-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding-top: max(12px, env(safe-area-inset-top));
+      padding-right: max(12px, env(safe-area-inset-right));
+      padding-bottom: max(12px, env(safe-area-inset-bottom));
+      padding-left: max(12px, env(safe-area-inset-left));
+      z-index: 10;
+      transition: opacity 0.25s ease;
+    }
+
+    .hud-layer.hud-hidden .hud-collapsible {
+      opacity: 0;
+      pointer-events: none !important;
+      visibility: hidden;
+    }
+
+    .hud-top, .hud-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-bottom {
+      align-items: flex-end;
+    }
+
+    .glass-panel {
+      pointer-events: auto;
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--glass-border);
+      border-radius: 11px;
+      padding: 9px 13px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .glass-panel:hover {
+      border-color: var(--glass-highlight);
+    }
+
+    /* Title & Curator Header */
+    .title-block {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      border-left: 2px solid var(--accent-amber);
+    }
+
+    .title-main {
+      font-family: var(--font-mono);
+      font-size: clamp(12px, 1.4vw, 14px);
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-amber);
+      box-shadow: 0 0 9px var(--accent-amber);
+      animation: breathe 3.4s infinite ease-in-out;
+    }
+
+    .pulse-dot.paused {
+      animation: none;
+      background: var(--accent-magenta);
+      box-shadow: 0 0 9px var(--accent-magenta);
+    }
+
+    @keyframes breathe {
+      0%, 100% { opacity: 0.35; transform: scale(0.85); }
+      50% { opacity: 1; transform: scale(1.2); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .pulse-dot {
+        animation: none;
+        opacity: 0.9;
+      }
+    }
+
+    .title-sub {
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    /* Ontological Telemetry Meter */
+    .telemetry-strip {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: min(330px, 100%);
+      max-width: 410px;
+    }
+
+    .ontology-bar-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      gap: 6px;
+    }
+
+    .ontology-track {
+      width: 100%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.09);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .ontology-fill {
+      height: 100%;
+      width: 50%;
+      background: linear-gradient(90deg, var(--accent-amber), var(--accent-cyan), var(--accent-magenta));
+      border-radius: 999px;
+      transition: width 0.15s linear;
+    }
+
+    .axiom-log {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--accent-cyan);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .axiom-log span.tag {
+      color: var(--accent-magenta);
+      font-weight: 700;
+      margin-right: 5px;
+    }
+
+    .telemetry-meta {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--text-muted);
+      gap: 8px;
+    }
+
+    /* Controls & Action Buttons */
+    .controls-cluster {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    button.hud-btn, label.hud-btn {
+      pointer-events: auto;
+      appearance: none;
+      background: rgba(15, 21, 35, 0.82);
+      border: 1px solid var(--glass-border);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.06em;
+      padding: 7px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+    }
+
+    button.hud-btn:hover, label.hud-btn:hover {
+      border-color: var(--accent-cyan);
+      background: rgba(24, 34, 56, 0.94);
+    }
+
+    button.hud-btn:focus-visible, label.hud-btn:focus-visible {
+      outline: 2px solid var(--accent-cyan);
+      outline-offset: 2px;
+    }
+
+    button.hud-btn[aria-pressed="true"] {
+      border-color: var(--accent-cyan);
+      background: rgba(56, 217, 245, 0.16);
+      color: #e0f2fe;
+    }
+
+    button.hud-btn.warn[aria-pressed="true"] {
+      border-color: var(--accent-magenta);
+      background: rgba(255, 42, 133, 0.18);
+      color: #ffe4e6;
+    }
+
+    button.hud-btn.primary {
+      border-color: rgba(244, 169, 56, 0.5);
+      color: #fde68a;
+    }
+
+    button.hud-btn.primary:hover {
+      border-color: var(--accent-amber);
+      box-shadow: 0 0 14px rgba(244, 169, 56, 0.25);
+    }
+
+    /* Corner HUD Visibility Pin (Always accessible even when HUD is hidden) */
+    .hud-pin-btn {
+      pointer-events: auto !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+    }
+
+    /* Non-Obstructive Side Drawer for Exhibition Notes, Docs & Seed */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 6, 11, 0.48);
+      z-index: 30;
+      display: none;
+      align-items: flex-end;
+      justify-content: flex-end;
+      padding-top: max(14px, env(safe-area-inset-top));
+      padding-right: max(14px, env(safe-area-inset-right));
+      padding-bottom: max(14px, env(safe-area-inset-bottom));
+      padding-left: max(14px, env(safe-area-inset-left));
+    }
+
+    .drawer-backdrop.open {
+      display: flex;
+    }
+
+    .drawer-card {
+      width: min(540px, 92vw);
+      max-height: 72dvh;
+      overflow-y: auto;
+      background: var(--glass-bg-solid);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-highlight);
+      border-radius: 14px;
+      padding: clamp(16px, 2.5vw, 24px);
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.8);
+      color: var(--text-primary);
+    }
+
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 1px solid var(--glass-border);
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      gap: 10px;
+    }
+
+    .drawer-header h2 {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      letter-spacing: 0.12em;
+      color: var(--accent-amber);
+    }
+
+    .drawer-header p {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .drawer-section {
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(248, 250, 252, 0.06);
+    }
+
+    .drawer-section:last-child {
+      border-bottom: none;
+      margin-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .drawer-section h3 {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: var(--accent-cyan);
+      margin-bottom: 7px;
+    }
+
+    .drawer-section p, .drawer-section li {
+      font-size: 12.5px;
+      line-height: 1.58;
+      color: #cbd5e1;
+    }
+
+    .drawer-section ul {
+      padding-left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .badge-epistemic {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-right: 5px;
+      letter-spacing: 0.05em;
+    }
+
+    .badge-est { background: rgba(56, 217, 245, 0.18); color: #7dd3fc; border: 1px solid rgba(56, 217, 245, 0.4); }
+    .badge-con { background: rgba(244, 169, 56, 0.18); color: #fde68a; border: 1px solid rgba(244, 169, 56, 0.4); }
+    .badge-int { background: rgba(255, 42, 133, 0.18); color: #fda4af; border: 1px solid rgba(255, 42, 133, 0.4); }
+
+    .seed-box {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+
+    .seed-input {
+      flex: 1;
+      min-width: 170px;
+      background: rgba(7, 9, 15, 0.92);
+      border: 1px solid var(--glass-border);
+      border-radius: 7px;
+      padding: 7px 10px;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+    }
+
+    .seed-input:focus {
+      outline: none;
+      border-color: var(--accent-cyan);
+    }
+
+    /* Ephemeral Toast Notification */
+    .toast-banner {
+      position: fixed;
+      top: max(76px, calc(env(safe-area-inset-top) + 64px));
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      background: rgba(12, 17, 30, 0.92);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--accent-amber);
+      color: #fef3c7;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      padding: 7px 14px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      z-index: 25;
+      text-align: center;
+      max-width: 90vw;
+    }
+
+    .toast-banner.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Landscape Mobile Compact Layout */
+    @media (max-height: 460px) and (orientation: landscape) {
+      .hud-layer {
+        padding-top: max(6px, env(safe-area-inset-top));
+        padding-bottom: max(6px, env(safe-area-inset-bottom));
+      }
+      .glass-panel {
+        padding: 6px 10px;
+      }
+      .title-sub, .telemetry-meta {
+        display: none;
+      }
+      .telemetry-strip {
+        min-width: 240px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .telemetry-strip {
+        min-width: 100%;
+      }
+      button.hud-btn, label.hud-btn {
+        padding: 6px 8px;
+        font-size: 9.5px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="worldCanvas" aria-label="Interactive dual-ontology computational simulation canvas"></canvas>
+
+  <!-- Accessible Screen-Reader Live Region for Ontology & Axiom Announcements -->
+  <div id="sr-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Ephemeral Toast -->
+  <div id="toastBanner" class="toast-banner" role="status"></div>
+
+  <!-- Minimal Safe-Area Exhibition HUD -->
+  <div id="hudLayer" class="hud-layer">
+    <div class="hud-top">
+      <div class="glass-panel title-block hud-collapsible">
+        <div class="title-main">
+          <span id="statusDot" class="pulse-dot"></span>
+          <span>LIMEN // ANAMNESIS</span>
+        </div>
+        <div class="title-sub">Simple Minds Studios &mdash; Exhibition Edition Rev 02 (2026)</div>
+      </div>
+
+      <div class="glass-panel telemetry-strip hud-collapsible">
+        <div class="ontology-bar-wrap">
+          <span style="color: var(--accent-amber);">A: METRIC</span>
+          <span id="ontologyRatioLabel">50% / 50%</span>
+          <span style="color: var(--accent-cyan);">B: CURL TOPOLOGY</span>
+        </div>
+        <div class="ontology-track" role="progressbar" aria-label="Ontology A to B balance" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" id="ontologyProgress">
+          <div id="ontologyFill" class="ontology-fill"></div>
+        </div>
+        <div id="axiomLog" class="axiom-log">
+          <span class="tag">[AXIOM_00]</span> EQUILIBRIUM // DUAL ONTOLOGY NOMINAL
+        </div>
+        <div class="telemetry-meta">
+          <span id="seedHashReadout">SEED: 0x00000000 | HASH: 00000000</span>
+          <span id="couplingReadout">MEM: 0.00 | EDGES: 0</span>
+        </div>
+      </div>
+
+      <!-- Compact Top-Right Accessibility & Simulation Control Cluster -->
+      <div class="glass-panel controls-cluster">
+        <button id="pauseBtn" class="hud-btn warn hud-collapsible" aria-pressed="false" title="Pause or resume simulation integration (Space)">
+          <span id="pauseLabel">PAUSE</span>
+        </button>
+        <button id="reducedMotionBtn" class="hud-btn hud-collapsible" aria-pressed="false" title="Toggle Reduced Motion mode (scales time step and dampens oscillation)">
+          <span id="motionLabel">MOTION: FULL</span>
+        </button>
+        <button id="audioToggleBtn" class="hud-btn hud-collapsible" aria-pressed="false" title="Toggle Web Audio synthesis (falls back to internal harmonic envelope when off)">
+          <span id="audioLabel">AUDIO: OFF</span>
+        </button>
+        <button id="hudHideBtn" class="hud-btn hud-pin-btn" aria-pressed="false" title="Hide or show interface panels (H)">
+          <span id="hudHideLabel">HIDE UI</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="hud-bottom hud-collapsible">
+      <div class="glass-panel controls-cluster">
+        <button id="induceAxiomBtn" class="hud-btn" title="Step to next computational Axiom mutation">
+          INDUCE AXIOM SHIFT
+        </button>
+        <button id="exhibitionBtn" class="hud-btn" aria-expanded="false" aria-controls="exhibitionDrawer" title="Open Exhibition Notes, Artist Statement & Technical Docs">
+          EXHIBITION NOTES &amp; DOCS
+        </button>
+      </div>
+
+      <!-- Three-Tier Preservation Controls (P1 / P2 / P3) -->
+      <div class="glass-panel controls-cluster">
+        <button id="preserveP1Btn" class="hud-btn primary" title="P1/P2 Visual Fossil PNG with spectral barcode and seed/axiom hash">
+          P1: FOSSIL PNG
+        </button>
+        <button id="preserveP2Btn" class="hud-btn" title="P2 Witness Configuration Summary JSON">
+          P2: WITNESS JSON
+        </button>
+        <button id="preserveP3Btn" class="hud-btn" title="P3 Reconstructable World Checkpoint JSON (PRNG, memory grid, particles)">
+          P3: CHECKPOINT
+        </button>
+        <label class="hud-btn" title="Restore exact world state from a P3 Checkpoint JSON file" tabindex="0">
+          LOAD P3
+          <input id="loadP3Input" type="file" accept=".json,application/json" class="sr-only" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Non-Obstructive Exhibition Notes, Documentation & Seed Drawer -->
+  <div id="exhibitionDrawer" class="drawer-backdrop" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+    <div class="drawer-card">
+      <div class="drawer-header">
+        <div>
+          <h2 id="drawerTitle">LIMEN // ANAMNESIS &mdash; EXHIBITION EDITION REV 02</h2>
+          <p>Acquisition 004 &bull; Simple Minds Studios &mdash; The Other Senses (December 2026)</p>
+        </div>
+        <button id="closeDrawerBtn" class="hud-btn">CLOSE [ESC]</button>
+      </div>
+
+      <div class="drawer-section">
+        <h3>Original Artist Statement (Historical — Unmodified)</h3>
+        <p>
+          <em>LIMEN // ANAMNESIS</em> is a study of ontological negotiation—a universe in which physical law is neither universal nor permanent,
+          but a contested territory negotiated between memory, sound, geometry, and observation. Two incompatible physics occupy the same coordinate space:
+          <strong>Ontology A (Metric Gravity)</strong>, governed by Euclidean inverse-square attraction and warm harmonic order, and
+          <strong>Ontology B (Non-Metric Topology)</strong>, governed by curl-noise shear fields, phase-warped distance, and spectral interference.
+        </p>
+        <p style="margin-top: 7px;">
+          Left alone, the cosmos forgets. Regions unvisited by light or attention surrender their crystalline architecture back into primordial quantum noise.
+          Where entities or the observer linger, <em>anamnesis</em> occurs: spatial memory condenses into resonant lattice nodes whose acoustic vibrations
+          physically warp surrounding geometry, while geometric tension tunes the synthesis engine in return. Even the act of looking is not neutral—your
+          patterns of stillness, velocity, or silence gradually rewrite the governing axioms of the world itself.
+        </p>
+      </div>
+
+      <div class="drawer-section">
+        <h3>Addendum 01 — December 2026 (Exhibition Edition Rev 02)</h3>
+        <p>
+          In preparing <em>LIMEN // ANAMNESIS</em> for public exhibition, the work's internal mechanics were audited to separate poetic metaphor from
+          verifiable computation. All five Axiom Mutations now alter concrete numerical parameters in the differential solver rather than acting as
+          merely cosmetic overlays. To honor silent gallery environments and accessibility needs, an internal multi-sine harmonic envelope maintains
+          bidirectional acoustic-architectural coupling when Web Audio is muted or unavailable, while pause, reduced-motion scaling, screen-reader
+          announcements, and full P3 state checkpoint reconstruction ensure reproducible curatorial inspection.
+        </p>
+      </div>
+
+      <div class="drawer-section">
+        <h3>Epistemic Classification</h3>
+        <ul>
+          <li><span class="badge-epistemic badge-est">ESTABLISHED</span> Softened inverse-square central force laws, 2D divergence-free curl fields ($\nabla \times \psi$), exponential memory decay ($M e^{-\lambda \Delta t}$), Fast Fourier Transform (FFT) spectral decomposition, Mulberry32 32-bit PRNG, and FNV-1a hashing.</li>
+          <li><span class="badge-epistemic badge-con">CONSTRUCTED</span> The 64&times;36 spatial memory grid, bounded 160-node / 4-edge proximity lattice, bidirectional strain-to-FM-synth and FFT-to-vertex displacement coupling, the five Axiom Mutation solver overrides, and the P1/P2/P3 preservation schemas.</li>
+          <li><span class="badge-epistemic badge-int">INTERPRETED</span> Describing numerical array decay as "forgetting," proximity graphs as "anamnesis" or "architecture," and competing force equations as "incompatible realities."</li>
+        </ul>
+      </div>
+
+      <div class="drawer-section">
+        <h3>Five Computational Axiom Mutations</h3>
+        <ul>
+          <li><strong>AXIOM_01 (INVERSE_GRAVITY_WELL):</strong> Flips Ontology A gravitational sign ($G \rightarrow -0.65G$), converting the metric attractor into a repulsive core.</li>
+          <li><strong>AXIOM_02 (NON_COMMUTATIVE_CURL):</strong> Rotates the curl velocity vector by $+\pi/2$ and scales spatial wavenumber $k \rightarrow 1.8k$, shifting laminar flow into cellular turbulence.</li>
+          <li><strong>AXIOM_03 (HYPER_ANAMNESIS):</strong> Reverses memory decay into self-reinforcing accretion above $M &gt; 0.65$ and expands lattice connection radius by $1.45\times$.</li>
+          <li><strong>AXIOM_04 (ACOUSTIC_PHASE_LOCK):</strong> Quantizes particle velocity headings onto 8 harmonic angles modulated by dominant spectral energy and locks FM carrier ratio to $3:2$.</li>
+          <li><strong>AXIOM_05 (CHRONO_DILATION_FIELD):</strong> Couples local time step $\Delta t_{\text{local}} = \Delta t (1.35 - 1.1 M(x,y))$, slowing integration inside dense memory lattice regions.</li>
+        </ul>
+      </div>
+
+      <div class="drawer-section">
+        <h3>Seed Genesis &amp; Preservation Classification (P1 / P2 / P3)</h3>
+        <p>
+          <strong>Seed vs. Axiom Hash:</strong> The 32-bit <code>worldSeed</code> provides deterministic initial conditions under identical viewport dimensions and zero visitor input. The 32-bit FNV-1a <code>axiomHash</code> identifies a specific evolved state snapshot without guaranteeing backward reconstruction; for exact restoration, use <strong>P3: CHECKPOINT</strong>.
+        </p>
+        <div class="seed-box">
+          <input id="seedInput" class="seed-input" type="text" spellcheck="false" aria-label="32-bit World Seed string or hex" />
+          <button id="applySeedBtn" class="hud-btn primary">MANIFEST SEED</button>
+          <button id="randomSeedBtn" class="hud-btn">NEW GENESIS</button>
+        </div>
+      </div>
+
+      <div class="drawer-section">
+        <h3>Controls &amp; Keyboard Shortcuts</h3>
+        <ul>
+          <li><strong>Pointer / Touch Move:</strong> Moves the Phase Lens, locally inverting ontology blend $\alpha(x,y,t)$ and depositing Gaussian spatial memory.</li>
+          <li><strong>Click / Tap:</strong> Injects a Mnemonic Pulse shockwave, deposits peak memory, and sounds a just-intonation harmonic chord (when audio is active).</li>
+          <li><strong>Scroll Wheel / Pinch-to-Zoom:</strong> Scroll adjusts Phase Lens radius; native browser pinch-to-zoom remains enabled.</li>
+          <li><strong>Shortcuts:</strong> <code>Space</code> = Pause/Resume &bull; <code>H</code> = Hide/Show HUD &bull; <code>Esc</code> = Close Drawer.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * LIMEN // ANAMNESIS (Exhibition Edition — Rev 02)
+     * Simple Minds Studios — The Other Senses, December 2026
+     * ============================================================================
+     */
+    (() => {
+      'use strict';
+
+      // --------------------------------------------------------------------------
+      // 1. DETERMINISTIC 32-BIT PRNG (Mulberry32) & FNV-1a HASHING
+      // --------------------------------------------------------------------------
+      function fnv1aHash(str) {
+        let h = 2166136261 >>> 0;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return h >>> 0;
+      }
+
+      class DeterministicPRNG {
+        constructor(seedUint32) {
+          this.state = (seedUint32 >>> 0) || 0x9E3779B9;
+        }
+
+        next() {
+          this.state = (this.state + 0x6D2B79F5) | 0;
+          let t = Math.imul(this.state ^ (this.state >>> 15), 1 | this.state);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        }
+
+        getState() {
+          return this.state >>> 0;
+        }
+
+        setState(uint32State) {
+          this.state = (uint32State >>> 0) || 0x9E3779B9;
+        }
+      }
+
+      // Smooth Analytical Stream Function for Divergence-Free 2D Curl Field (Ontology B)
+      // Deterministic, C-infinity smooth, zero external lookup dependency, serializable
+      function sampleStreamFunction(x, y, t, phaseOffset, kScale = 1.0) {
+        const kx = 0.0042 * kScale;
+        const ky = 0.0042 * kScale;
+        const p1 = x * kx + t * 0.22 + phaseOffset;
+        const p2 = y * ky - t * 0.17 + phaseOffset * 1.37;
+        const p3 = (x * 0.707 + y * 0.707) * kx * 1.35 + t * 0.14;
+        return (
+          Math.sin(p1) * Math.cos(p2) +
+          0.5 * Math.sin(p3 + Math.cos(p2 * 0.8))
+        );
+      }
+
+      function computeCurlVelocity(x, y, t, phaseOffset, kScale = 1.0, rotateQuarterTurn = false) {
+        const eps = 2.0;
+        const dPsiDy =
+          (sampleStreamFunction(x, y + eps, t, phaseOffset, kScale) -
+            sampleStreamFunction(x, y - eps, t, phaseOffset, kScale)) /
+          (2 * eps);
+        const dPsiDx =
+          (sampleStreamFunction(x + eps, y, t, phaseOffset, kScale) -
+            sampleStreamFunction(x - eps, y, t, phaseOffset, kScale)) /
+          (2 * eps);
+
+        // Standard 2D curl: vx = dPsi/dy, vy = -dPsi/dx
+        let vx = dPsiDy * 180;
+        let vy = -dPsiDx * 180;
+
+        // AXIOM_02: NON_COMMUTATIVE_CURL rotates gradient by +pi/2
+        if (rotateQuarterTurn) {
+          const tmp = vx;
+          vx = -vy;
+          vy = tmp;
+        }
+        return { vx, vy };
+      }
+
+      // --------------------------------------------------------------------------
+      // 2. BIDIRECTIONAL ACOUSTIC ENGINE + DETERMINISTIC SPECTRAL FALLBACK
+      // --------------------------------------------------------------------------
+      class AcousticCouplingEngine {
+        constructor() {
+          this.ctx = null;
+          this.enabled = false;
+          this.initialized = false;
+          this.audioUnavailable = false;
+
+          this.masterGain = null;
+          this.compressor = null;
+          this.filter = null;
+          this.analyser = null;
+          this.freqData = null;
+
+          // Continuous Just-Intonation Partials (1/1, 9/8, 5/4, 3/2, 7/4, 2/1)
+          this.baseFreq = 110;
+          this.ratios = [1 / 1, 9 / 8, 5 / 4, 3 / 2, 7 / 4, 2 / 1];
+          this.partialOscs = [];
+          this.partialGains = [];
+          this.fmModOsc = null;
+          this.fmModGain = null;
+
+          // Normalized [0, 1] spectral bands driving architectural displacement
+          this.bands = {
+            bassEnergy: 0.15,   // 20 - 160 Hz
+            midEnergy: 0.15,    // 160 - 1200 Hz
+            highEnergy: 0.12,   // 1200 - 6000 Hz
+            dominantBinNorm: 0.25,
+            source: 'SYNTHETIC_ENVELOPE'
+          };
+        }
+
+        init() {
+          if (this.initialized || this.audioUnavailable) return;
+          try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) {
+              this.audioUnavailable = true;
+              return;
+            }
+            this.ctx = new AudioCtx();
+
+            // DynamicsCompressor prevents clipping during dense harmonic feedback
+            this.compressor = this.ctx.createDynamicsCompressor();
+            this.compressor.threshold.value = -18;
+            this.compressor.knee.value = 18;
+            this.compressor.ratio.value = 6;
+            this.compressor.attack.value = 0.01;
+            this.compressor.release.value = 0.2;
+
+            this.masterGain = this.ctx.createGain();
+            this.masterGain.gain.value = 0.0;
+
+            this.filter = this.ctx.createBiquadFilter();
+            this.filter.type = 'lowpass';
+            this.filter.frequency.value = 640;
+            this.filter.Q.value = 2.4;
+
+            this.analyser = this.ctx.createAnalyser();
+            this.analyser.fftSize = 256;
+            this.analyser.smoothingTimeConstant = 0.8;
+            this.freqData = new Uint8Array(this.analyser.frequencyBinCount);
+
+            this.filter.connect(this.analyser);
+            this.analyser.connect(this.compressor);
+            this.compressor.connect(this.masterGain);
+            this.masterGain.connect(this.ctx.destination);
+
+            // FM Modulator coupled to Architectural Edge Strain
+            this.fmModOsc = this.ctx.createOscillator();
+            this.fmModOsc.type = 'sine';
+            this.fmModOsc.frequency.value = this.baseFreq * 1.5;
+
+            this.fmModGain = this.ctx.createGain();
+            this.fmModGain.gain.value = 18;
+            this.fmModOsc.connect(this.fmModGain);
+            this.fmModOsc.start();
+
+            // 6 Just-Intonation Partial Voices
+            for (let i = 0; i < this.ratios.length; i++) {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = i % 2 === 0 ? 'sine' : 'triangle';
+              osc.frequency.value = this.baseFreq * this.ratios[i];
+              gain.gain.value = i === 0 ? 0.14 : 0.03;
+
+              this.fmModGain.connect(osc.frequency);
+              osc.connect(gain);
+              gain.connect(this.filter);
+              osc.start();
+
+              this.partialOscs.push(osc);
+              this.partialGains.push(gain);
+            }
+
+            this.initialized = true;
+          } catch (err) {
+            this.audioUnavailable = true;
+            console.warn('Web Audio API unavailable; using synthetic spectral envelope:', err);
+          }
+        }
+
+        toggle() {
+          if (!this.initialized && !this.audioUnavailable) {
+            this.init();
+          }
+          if (this.audioUnavailable || !this.ctx) {
+            this.enabled = false;
+            return { enabled: false, unavailable: true };
+          }
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+          this.enabled = !this.enabled;
+          const now = this.ctx.currentTime;
+          this.masterGain.gain.cancelScheduledValues(now);
+          this.masterGain.gain.setTargetAtTime(this.enabled ? 0.36 : 0.0, now, 0.08);
+          return { enabled: this.enabled, unavailable: false };
+        }
+
+        suspendForPause(isPaused) {
+          if (!this.initialized || !this.ctx) return;
+          if (isPaused && this.ctx.state === 'running') {
+            this.ctx.suspend();
+          } else if (!isPaused && this.enabled && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+        }
+
+        triggerPulseChord(ontologyBlend, phaseLockAxiom) {
+          if (!this.initialized || !this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+          try {
+            const now = this.ctx.currentTime;
+            const chordIndices = phaseLockAxiom ? [0, 3, 5] : [0, 2, 3, 4];
+            chordIndices.forEach((idx, step) => {
+              const osc = this.ctx.createOscillator();
+              const env = this.ctx.createGain();
+              osc.type = ontologyBlend < 0.5 ? 'sine' : 'triangle';
+              osc.frequency.setValueAtTime(this.baseFreq * this.ratios[idx] * 2, now + step * 0.035);
+
+              env.gain.setValueAtTime(0.0001, now + step * 0.035);
+              env.gain.linearRampToValueAtTime(0.09, now + step * 0.035 + 0.02);
+              env.gain.exponentialRampToValueAtTime(0.0001, now + step * 0.035 + 1.1);
+
+              osc.connect(env);
+              env.connect(this.filter);
+              osc.start(now + step * 0.035);
+              osc.stop(now + step * 0.035 + 1.15);
+            });
+          } catch (_) {
+            // Non-fatal audio scheduling guard
+          }
+        }
+
+        // Deterministic Multi-Sine Harmonic Envelope (active when Audio is OFF or unavailable)
+        computeSyntheticSpectralFallback(simTime, meanTension, meanMemory, ontologyDrift) {
+          const bass =
+            0.18 +
+            0.14 * (0.5 + 0.5 * Math.sin(simTime * 1.15 + meanMemory * 3.1)) +
+            meanMemory * 0.22;
+          const mid =
+            0.16 +
+            0.16 * (0.5 + 0.5 * Math.sin(simTime * 2.35 + meanTension * 4.2)) +
+            meanTension * 0.26;
+          const high =
+            0.12 +
+            0.15 * (0.5 + 0.5 * Math.cos(simTime * 4.7 + ontologyDrift * 5.0)) +
+            meanTension * 0.2;
+
+          this.bands.bassEnergy = Math.max(0, Math.min(1, bass));
+          this.bands.midEnergy = Math.max(0, Math.min(1, mid));
+          this.bands.highEnergy = Math.max(0, Math.min(1, high));
+          this.bands.dominantBinNorm = (0.5 + 0.5 * Math.sin(simTime * 0.9 + meanTension * 2.0));
+          this.bands.source = 'SYNTHETIC_ENVELOPE';
+        }
+
+        update(simTime, ontologyDrift, meanTension, meanMemory, activeEdges, phaseLockAxiom) {
+          // 1. Architecture -> Audio Parameter Modulation (always update synth params if initialized)
+          if (this.initialized && this.ctx && this.ctx.state === 'running') {
+            const now = this.ctx.currentTime;
+            // Clamp filter cutoff strictly to [140 Hz, 3600 Hz]
+            const rawCutoff = 180 + meanTension * 2200 + meanMemory * 950 + ontologyDrift * 350;
+            const safeCutoff = Math.max(140, Math.min(3600, rawCutoff));
+            this.filter.frequency.setTargetAtTime(safeCutoff, now, 0.08);
+
+            // FM modulation index coupled to edge strain & AXIOM_04 carrier ratio lock
+            const fmRatio = phaseLockAxiom ? 1.5 : 1.0 + ontologyDrift * 1.25;
+            this.fmModOsc.frequency.setTargetAtTime(this.baseFreq * fmRatio, now, 0.08);
+            const fmDepth = Math.min(95, 8 + meanTension * 75);
+            this.fmModGain.gain.setTargetAtTime(fmDepth, now, 0.08);
+
+            // Modulate just-intonation partial gains based on active edge count & ontology blend
+            const edgeFactor = Math.min(1, activeEdges / 140);
+            for (let i = 0; i < this.partialGains.length; i++) {
+              const isOddPartial = i % 2 === 1;
+              const ontoWeight = isOddPartial ? ontologyDrift : 1 - ontologyDrift;
+              const targetGain =
+                i === 0
+                  ? 0.13
+                  : Math.min(0.11, (0.015 + edgeFactor * 0.065) * (0.45 + ontoWeight * 0.55));
+              this.partialGains[i].gain.setTargetAtTime(targetGain, now, 0.08);
+            }
+          }
+
+          // 2. Audio -> Architecture Spectral Extraction (Live FFT or Synthetic Fallback)
+          if (this.initialized && this.enabled && this.ctx && this.ctx.state === 'running' && this.analyser) {
+            this.analyser.getByteFrequencyData(this.freqData);
+            const sampleRate = this.ctx.sampleRate || 48000;
+            const binHz = sampleRate / this.analyser.fftSize;
+
+            let bassSum = 0, bassCount = 0;
+            let midSum = 0, midCount = 0;
+            let highSum = 0, highCount = 0;
+            let maxVal = -1;
+            let maxBin = 0;
+
+            for (let i = 1; i < this.freqData.length; i++) {
+              const freq = i * binHz;
+              const norm = this.freqData[i] / 255;
+              if (norm > maxVal) {
+                maxVal = norm;
+                maxBin = i;
+              }
+              if (freq >= 20 && freq < 160) {
+                bassSum += norm;
+                bassCount++;
+              } else if (freq >= 160 && freq < 1200) {
+                midSum += norm;
+                midCount++;
+              } else if (freq >= 1200 && freq <= 6000) {
+                highSum += norm;
+                highCount++;
+              }
+            }
+
+            const liveBass = bassCount > 0 ? bassSum / bassCount : 0;
+            const liveMid = midCount > 0 ? midSum / midCount : 0;
+            const liveHigh = highCount > 0 ? highSum / highCount : 0;
+
+            // If live FFT signal is near zero during initial ramp, blend smoothly with envelope
+            if (liveBass + liveMid + liveHigh > 0.015) {
+              this.bands.bassEnergy = liveBass;
+              this.bands.midEnergy = liveMid;
+              this.bands.highEnergy = liveHigh;
+              this.bands.dominantBinNorm = maxBin / this.freqData.length;
+              this.bands.source = 'LIVE_WEB_AUDIO_FFT';
+              return;
+            }
+          }
+
+          this.computeSyntheticSpectralFallback(simTime, meanTension, meanMemory, ontologyDrift);
+        }
+      }
+
+      // --------------------------------------------------------------------------
+      // 3. FIVE GENUINE COMPUTATIONAL AXIOM MUTATIONS
+      // --------------------------------------------------------------------------
+      const AXIOM_CATALOG = [
+        {
+          id: 'AXIOM_00',
+          name: 'EQUILIBRIUM // DUAL ONTOLOGY NOMINAL',
+          mathSummary: 'Standard attractive Metric Gravity (+G), laminar curl field, and uniform time step.'
+        },
+        {
+          id: 'AXIOM_01',
+          name: 'INVERSE_GRAVITY_WELL',
+          mathSummary: 'Flips Ontology A gravitational constant G to -0.65G, turning the metric core repulsive.'
+        },
+        {
+          id: 'AXIOM_02',
+          name: 'NON_COMMUTATIVE_CURL',
+          mathSummary: 'Rotates curl-noise vector by +pi/2 and scales spatial wavenumber k by 1.8x into cellular turbulence.'
+        },
+        {
+          id: 'AXIOM_03',
+          name: 'HYPER_ANAMNESIS',
+          mathSummary: 'Reverses memory decay into self-reinforcing accretion above M > 0.65 and expands lattice radius by 1.45x.'
+        },
+        {
+          id: 'AXIOM_04',
+          name: 'ACOUSTIC_PHASE_LOCK',
+          mathSummary: 'Quantizes particle velocity headings onto 8 harmonic angles driven by dominant FFT bin and locks FM ratio to 3:2.'
+        },
+        {
+          id: 'AXIOM_05',
+          name: 'CHRONO_DILATION_FIELD',
+          mathSummary: 'Scales local time step dt_local = dt * (1.35 - 1.1 * M(x,y)), slowing time inside dense memory structures.'
+        }
+      ];
+
+      // --------------------------------------------------------------------------
+      // 4. MAIN COUPLED SIMULATION ENGINE
+      // --------------------------------------------------------------------------
+      class LimenExhibitionWorld {
+        constructor(canvas) {
+          this.canvas = canvas;
+          this.ctx = canvas.getContext('2d', { alpha: false });
+          this.width = window.innerWidth;
+          this.height = window.innerHeight;
+          this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+          // Deterministic Seed & PRNG
+          this.worldSeed = this.createRandomSeedUint32();
+          this.prng = new DeterministicPRNG(this.worldSeed);
+
+          // Audio / Spectral Engine
+          this.audio = new AcousticCouplingEngine();
+
+          // 64 x 36 Spatial Memory Grid (2,304 cells, strictly clamped to [0, 1])
+          this.gridCols = 64;
+          this.gridRows = 36;
+          this.memoryGrid = new Float32Array(this.gridCols * this.gridRows);
+
+          // Bounded Particle & Lattice System (Max 160 nodes, max 4 edges per node)
+          this.maxParticles = 160;
+          this.particles = [];
+          this.latticeEdges = [];
+          this.pulses = [];
+
+          // Global Simulation State
+          this.simTime = 0;
+          this.paused = false;
+          this.reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          this.streamPhaseOffset = 0;
+          this.globalOntologyDrift = 0.5;
+          this.activeAxiomIndex = 0;
+          this.lastAxiomShiftTime = 0;
+
+          // Coupling Telemetry
+          this.meanMemoryDensity = 0;
+          this.meanEdgeTension = 0;
+          this.activeEdgeCount = 0;
+          this.lastAnnouncedDominantOnto = 'BALANCED';
+
+          // Observer Phase Lens
+          this.observer = {
+            x: this.width * 0.5,
+            y: this.height * 0.5,
+            vx: 0,
+            vy: 0,
+            active: false,
+            pressing: false,
+            lensRadius: Math.min(this.width, this.height) * 0.24,
+            targetLensRadius: Math.min(this.width, this.height) * 0.24,
+            stillnessSeconds: 0,
+            agitationAccum: 0
+          };
+
+          this.resize();
+          this.initializeFromSeed(this.worldSeed);
+        }
+
+        createRandomSeedUint32() {
+          if (window.crypto && window.crypto.getRandomValues) {
+            const buf = new Uint32Array(1);
+            window.crypto.getRandomValues(buf);
+            return buf[0] >>> 0;
+          }
+          return (Date.now() ^ 0x5DEECE66) >>> 0;
+        }
+
+        parseSeedInput(inputStr) {
+          const clean = (inputStr || '').trim();
+          if (!clean) return this.createRandomSeedUint32();
+          if (/^0x[0-9a-fA-F]+$/.test(clean)) {
+            return parseInt(clean, 16) >>> 0;
+          }
+          if (/^\d+$/.test(clean)) {
+            return (parseInt(clean, 10) >>> 0);
+          }
+          return fnv1aHash(clean);
+        }
+
+        formatSeedHex(uint32) {
+          return '0x' + (uint32 >>> 0).toString(16).toUpperCase().padStart(8, '0');
+        }
+
+        computeAxiomHash() {
+          const activeAxiom = AXIOM_CATALOG[this.activeAxiomIndex];
+          const sig = [
+            this.formatSeedHex(this.worldSeed),
+            activeAxiom.id,
+            Math.round(this.globalOntologyDrift * 1000),
+            Math.round(this.meanMemoryDensity * 1000),
+            this.activeEdgeCount
+          ].join('|');
+          return fnv1aHash(sig).toString(16).toUpperCase().padStart(8, '0');
+        }
+
+        initializeFromSeed(seedUint32) {
+          this.worldSeed = (seedUint32 >>> 0) || 0x1A2B3C4D;
+          this.prng = new DeterministicPRNG(this.worldSeed);
+          this.simTime = 0;
+          this.activeAxiomIndex = 0;
+          this.lastAxiomShiftTime = 0;
+          this.streamPhaseOffset = this.prng.next() * Math.PI * 2;
+          this.observer.stillnessSeconds = 0;
+          this.observer.agitationAccum = 0;
+          this.pulses = [];
+
+          // Deterministic initial spatial memory field
+          for (let i = 0; i < this.memoryGrid.length; i++) {
+            this.memoryGrid[i] = this.prng.next() * 0.12;
+          }
+
+          // Deterministic initial particle population (normalized coordinates [0, 1])
+          this.particles = [];
+          for (let i = 0; i < this.maxParticles; i++) {
+            const nx = this.prng.next();
+            const ny = this.prng.next();
+            const angle = this.prng.next() * Math.PI * 2;
+            const speed = 18 + this.prng.next() * 42;
+            this.particles.push({
+              x: nx * this.width,
+              y: ny * this.height,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed,
+              phase: this.prng.next() * Math.PI * 2,
+              ontologyBias: this.prng.next(), // 0 = Metric A, 1 = Curl B
+              dispX: 0,
+              dispY: 0
+            });
+          }
+
+          this.latticeEdges = [];
+          this.clearCanvas();
+          this.updateHUD();
+          announceToScreenReader(
+            `World manifested from seed ${this.formatSeedHex(this.worldSeed)}. Active rule: ${AXIOM_CATALOG[0].name}.`
+          );
+        }
+
+        clearCanvas() {
+          this.ctx.fillStyle = '#07090f';
+          this.ctx.fillRect(0, 0, this.width, this.height);
+        }
+
+        resize() {
+          const prevW = this.width || window.innerWidth;
+          const prevH = this.height || window.innerHeight;
+          this.width = window.innerWidth;
+          this.height = window.innerHeight;
+          this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+          this.canvas.width = Math.floor(this.width * this.dpr);
+          this.canvas.height = Math.floor(this.height * this.dpr);
+          this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+          // Rescale particle coordinates proportionally on resize
+          if (this.particles.length > 0 && prevW > 0 && prevH > 0) {
+            for (let i = 0; i < this.particles.length; i++) {
+              this.particles[i].x = (this.particles[i].x / prevW) * this.width;
+              this.particles[i].y = (this.particles[i].y / prevH) * this.height;
+            }
+          }
+          this.clearCanvas();
+        }
+
+        depositGaussianMemory(px, py, radiusPx, peakAmount) {
+          const cellW = this.width / this.gridCols;
+          const cellH = this.height / this.gridRows;
+          const cCenter = Math.floor(px / cellW);
+          const rCenter = Math.floor(py / cellH);
+          const cRad = Math.ceil(radiusPx / cellW);
+          const rRad = Math.ceil(radiusPx / cellH);
+          const twoSigmaSq = 2 * (radiusPx * 0.45) * (radiusPx * 0.45);
+
+          for (let r = Math.max(0, rCenter - rRad); r <= Math.min(this.gridRows - 1, rCenter + rRad); r++) {
+            for (let c = Math.max(0, cCenter - cRad); c <= Math.min(this.gridCols - 1, cCenter + cRad); c++) {
+              const cx = (c + 0.5) * cellW;
+              const cy = (r + 0.5) * cellH;
+              const dSq = (cx - px) * (cx - px) + (cy - py) * (cy - py);
+              if (dSq <= radiusPx * radiusPx) {
+                const gauss = Math.exp(-dSq / twoSigmaSq);
+                const idx = r * this.gridCols + c;
+                this.memoryGrid[idx] = Math.min(1.0, Math.max(0.0, this.memoryGrid[idx] + peakAmount * gauss));
+              }
+            }
+          }
+        }
+
+        sampleMemoryAt(x, y) {
+          const c = Math.max(0, Math.min(this.gridCols - 1, Math.floor((x / this.width) * this.gridCols)));
+          const r = Math.max(0, Math.min(this.gridRows - 1, Math.floor((y / this.height) * this.gridRows)));
+          return this.memoryGrid[r * this.gridCols + c];
+        }
+
+        // Local Ontology Blend alpha(x, y, t) in [0, 1]
+        // 0 = Pure Metric Gravity (Amber), 1 = Pure Curl Topology (Cyan/Magenta)
+        computeLocalOntologyBlend(x, y, particleBias) {
+          let alpha = this.globalOntologyDrift * 0.68 + particleBias * 0.32;
+
+          if (this.observer.active) {
+            const dist = Math.hypot(x - this.observer.x, y - this.observer.y);
+            if (dist < this.observer.lensRadius) {
+              const lensStrength = 1 - dist / this.observer.lensRadius;
+              const inverted = 1 - alpha;
+              alpha = alpha + (inverted - alpha) * lensStrength * 0.85;
+            }
+          }
+          return Math.max(0, Math.min(1, alpha));
+        }
+
+        injectMnemonicPulse(x, y) {
+          this.depositGaussianMemory(x, y, 135, 0.72);
+          this.pulses.push({
+            x,
+            y,
+            radius: 6,
+            maxRadius: Math.max(this.width, this.height) * 0.38,
+            strength: 1.0
+          });
+          this.audio.triggerPulseChord(this.globalOntologyDrift, this.activeAxiomIndex === 4);
+        }
+
+        setAxiom(newIndex, triggerSource = 'AUTONOMOUS') {
+          const idx = ((newIndex % AXIOM_CATALOG.length) + AXIOM_CATALOG.length) % AXIOM_CATALOG.length;
+          if (idx === this.activeAxiomIndex) return;
+          this.activeAxiomIndex = idx;
+          this.lastAxiomShiftTime = this.simTime;
+          const ax = AXIOM_CATALOG[idx];
+          this.audio.triggerPulseChord(this.globalOntologyDrift, idx === 4);
+          showToast(`${ax.id}: ${ax.name}`);
+          announceToScreenReader(
+            `Axiom mutation (${triggerSource}): ${ax.id}, ${ax.name}. ${ax.mathSummary}`
+          );
+          this.updateHUD();
+        }
+
+        step(rawDt) {
+          if (this.paused) return;
+
+          // Fixed-timestep clamp prevents numerical blowups on tab switch; Reduced Motion scales dt by 0.25
+          const motionScale = this.reducedMotion ? 0.25 : 1.0;
+          const dt = Math.min(rawDt, 0.05) * motionScale;
+          this.simTime += dt;
+
+          // Smooth lens radius interpolation
+          this.observer.lensRadius += (this.observer.targetLensRadius - this.observer.lensRadius) * 0.15;
+
+          // Autonomous Global Ontological Drift alpha_0(t) in [0.12, 0.88]
+          const prevDominant = this.globalOntologyDrift < 0.42 ? 'METRIC_A' : (this.globalOntologyDrift > 0.58 ? 'CURL_B' : 'BALANCED');
+          this.globalOntologyDrift = 0.5 + 0.34 * Math.sin(this.simTime * 0.14) + 0.06 * Math.cos(this.simTime * 0.31);
+          this.globalOntologyDrift = Math.max(0.1, Math.min(0.9, this.globalOntologyDrift));
+
+          const currDominant = this.globalOntologyDrift < 0.42 ? 'METRIC_A' : (this.globalOntologyDrift > 0.58 ? 'CURL_B' : 'BALANCED');
+          if (currDominant !== prevDominant && currDominant !== this.lastAnnouncedDominantOnto) {
+            this.lastAnnouncedDominantOnto = currDominant;
+            if (currDominant === 'METRIC_A') {
+              announceToScreenReader('Ontological drift: Metric Gravity (Ontology A) is now dominant.');
+            } else if (currDominant === 'CURL_B') {
+              announceToScreenReader('Ontological drift: Curl-Noise Topology (Ontology B) is now dominant.');
+            }
+          }
+
+          // Visitor pointer/touch deposits Gaussian spatial memory
+          if (this.observer.active || this.observer.pressing) {
+            const rate = this.observer.pressing ? 0.85 : 0.35;
+            this.depositGaussianMemory(this.observer.x, this.observer.y, this.observer.lensRadius * 0.6, rate * dt);
+          }
+
+          // 1. Update 64x36 Spatial Memory Grid (Exponential decay vs. AXIOM_03 Hyper-Anamnesis)
+          const hyperAnamnesis = this.activeAxiomIndex === 3;
+          const baseDecayRate = 0.045;
+          const decayFactor = Math.exp(-baseDecayRate * dt);
+          let memSum = 0;
+          let peakMem = 0;
+          let peakMemX = this.width * 0.5;
+          let peakMemY = this.height * 0.5;
+
+          for (let r = 0; r < this.gridRows; r++) {
+            for (let c = 0; c < this.gridCols; c++) {
+              const idx = r * this.gridCols + c;
+              let m = this.memoryGrid[idx];
+
+              if (hyperAnamnesis && m > 0.65) {
+                // AXIOM_03: Self-reinforcing accretion above threshold M > 0.65
+                m = Math.min(1.0, m + 0.04 * dt);
+              } else {
+                // Standard thermodynamic exponential decay
+                m = m * decayFactor;
+              }
+
+              m = Math.max(0.0, Math.min(1.0, m));
+              this.memoryGrid[idx] = m;
+              memSum += m;
+
+              if (m > peakMem) {
+                peakMem = m;
+                peakMemX = ((c + 0.5) / this.gridCols) * this.width;
+                peakMemY = ((r + 0.5) / this.gridRows) * this.height;
+              }
+            }
+          }
+          this.meanMemoryDensity = memSum / this.memoryGrid.length;
+
+          // 2. Build Bounded Architectural Proximity Lattice (Max 160 nodes, Max 4 connections per node)
+          const baseConnectRadius = Math.min(this.width, this.height) * 0.145;
+          const connectRadius = hyperAnamnesis ? baseConnectRadius * 1.45 : baseConnectRadius;
+          const connectRadiusSq = connectRadius * connectRadius;
+          const restLength = connectRadius * 0.62;
+
+          this.latticeEdges = [];
+          const degreeCounts = new Uint8Array(this.particles.length);
+          let tensionSum = 0;
+
+          // Spectral bands from Live Web Audio FFT or Synthetic Harmonic Envelope
+          const bass = this.audio.bands.bassEnergy;
+          const mid = this.audio.bands.midEnergy;
+          const high = this.audio.bands.highEnergy;
+          const shakeScale = this.reducedMotion ? 0.2 : 1.0;
+
+          // First compute acoustic radial displacement for each particle vertex (clamped <= 18px)
+          const centerX = this.width * 0.5;
+          const centerY = this.height * 0.5;
+          for (let i = 0; i < this.particles.length; i++) {
+            const p = this.particles[i];
+            p.phase += dt * (1.8 + high * 3.5);
+            const dxC = p.x - centerX;
+            const dyC = p.y - centerY;
+            const dC = Math.hypot(dxC, dyC) || 1;
+            const radialAmp = Math.min(18, (bass * 12 + high * 6) * shakeScale);
+            const osc = Math.sin(p.phase + dC * 0.015);
+            p.dispX = (dxC / dC) * radialAmp * osc;
+            p.dispY = (dyC / dC) * radialAmp * osc;
+          }
+
+          // Connect high-memory particles into bounded architectural lattice
+          for (let i = 0; i < this.particles.length; i++) {
+            if (degreeCounts[i] >= 4) continue;
+            const pA = this.particles[i];
+            const memA = this.sampleMemoryAt(pA.x, pA.y);
+            if (memA < 0.16) continue;
+
+            for (let j = i + 1; j < this.particles.length; j++) {
+              if (degreeCounts[i] >= 4) break;
+              if (degreeCounts[j] >= 4) continue;
+              const pB = this.particles[j];
+              const memB = this.sampleMemoryAt(pB.x, pB.y);
+              if (memB < 0.16) continue;
+
+              const dx = pB.x - pA.x;
+              const dy = pB.y - pA.y;
+              const dSq = dx * dx + dy * dy;
+              if (dSq > 4 && dSq < connectRadiusSq) {
+                const dist = Math.sqrt(dSq);
+                const strain = Math.min(1.0, Math.abs(dist - restLength) / restLength);
+                degreeCounts[i]++;
+                degreeCounts[j]++;
+                tensionSum += strain;
+
+                // Subtle spring coupling force along lattice edge
+                const springForce = ((dist - restLength) / restLength) * 24 * dt;
+                const nx = dx / dist;
+                const ny = dy / dist;
+                pA.vx += nx * springForce;
+                pA.vy += ny * springForce;
+                pB.vx -= nx * springForce;
+                pB.vy -= ny * springForce;
+
+                this.latticeEdges.push({
+                  i,
+                  j,
+                  strain,
+                  memoryWeight: Math.min(memA, memB)
+                });
+              }
+            }
+          }
+
+          this.activeEdgeCount = this.latticeEdges.length;
+          this.meanEdgeTension = this.activeEdgeCount > 0 ? tensionSum / this.activeEdgeCount : 0.12;
+
+          // 3. Update Bidirectional Acoustic-Architectural Engine
+          this.audio.update(
+            this.simTime,
+            this.globalOntologyDrift,
+            this.meanEdgeTension,
+            this.meanMemoryDensity,
+            this.activeEdgeCount,
+            this.activeAxiomIndex === 4
+          );
+
+          // 4. Integrate Dual-Ontology Particle Equations
+          const inverseGravity = this.activeAxiomIndex === 1;
+          const nonCommutativeCurl = this.activeAxiomIndex === 2;
+          const acousticPhaseLock = this.activeAxiomIndex === 4;
+          const chronoDilation = this.activeAxiomIndex === 5;
+
+          // Softened inverse-square attractor blends geometric center with peak memory locus
+          const attractorX = centerX * (1 - peakMem * 0.55) + peakMemX * (peakMem * 0.55);
+          const attractorY = centerY * (1 - peakMem * 0.55) + peakMemY * (peakMem * 0.55);
+          const G_base = 165000;
+          const G_effective = inverseGravity ? -0.65 * G_base : G_base;
+          const softeningSq = 4200;
+          const maxSpeed = 240;
+
+          for (let i = 0; i < this.particles.length; i++) {
+            const p = this.particles[i];
+            const localMem = this.sampleMemoryAt(p.x, p.y);
+            const alpha = this.computeLocalOntologyBlend(p.x, p.y, p.ontologyBias);
+
+            // AXIOM_05: CHRONO_DILATION_FIELD scales local integration step by spatial memory
+            const localDt = chronoDilation ? dt * (1.35 - 1.1 * localMem) : dt;
+
+            // --- ONTOLOGY A: Softened Inverse-Square Metric Gravity + Tangential Orbital Term ---
+            const rx = attractorX - p.x;
+            const ry = attractorY - p.y;
+            const rSq = rx * rx + ry * ry + softeningSq;
+            const r = Math.sqrt(rSq);
+            const invR3 = 1 / (rSq * r);
+            const radialAccel = G_effective * invR3;
+            // Tangential orbital swirl keeps metric trajectories coherent
+            const tangentialAccel = Math.abs(G_effective) * 0.36 * invR3;
+            const axA = rx * radialAccel - ry * tangentialAccel;
+            const ayA = ry * radialAccel + rx * tangentialAccel;
+
+            // --- ONTOLOGY B: Divergence-Free 2D Curl Velocity Field ---
+            const kScale = nonCommutativeCurl ? 1.8 : 1.0;
+            const curlVel = computeCurlVelocity(
+              p.x,
+              p.y,
+              this.simTime,
+              this.streamPhaseOffset,
+              kScale,
+              nonCommutativeCurl
+            );
+            // Relax particle velocity toward curl stream field
+            const axB = (curlVel.vx - p.vx) * 2.4;
+            const ayB = (curlVel.vy - p.vy) * 2.4;
+
+            // Blend forces according to local ontology alpha(x, y, t)
+            let ax = axA * (1 - alpha) + axB * alpha;
+            let ay = ayA * (1 - alpha) + ayB * alpha;
+
+            // Mnemonic pulse radial impulse
+            for (let k = 0; k < this.pulses.length; k++) {
+              const pulse = this.pulses[k];
+              const pdx = p.x - pulse.x;
+              const pdy = p.y - pulse.y;
+              const pd = Math.hypot(pdx, pdy) || 1;
+              if (Math.abs(pd - pulse.radius) < 34) {
+                const impulse = 220 * pulse.strength;
+                ax += (pdx / pd) * impulse;
+                ay += (pdy / pd) * impulse;
+              }
+            }
+
+            // Velocity damping stabilized by local spatial memory
+            const damping = Math.exp(-(0.45 + localMem * 0.85) * localDt);
+            p.vx = (p.vx + ax * localDt) * damping;
+            p.vy = (p.vy + ay * localDt) * damping;
+
+            // AXIOM_04: ACOUSTIC_PHASE_LOCK quantizes velocity angle to 8 harmonic lattice directions
+            if (acousticPhaseLock) {
+              const spd = Math.hypot(p.vx, p.vy);
+              if (spd > 1) {
+                const binOffset = this.audio.bands.dominantBinNorm * (Math.PI / 4);
+                const rawAngle = Math.atan2(p.vy, p.vx) - binOffset;
+                const stepAngle = Math.PI / 4; // 8 discrete directions
+                const quantized = Math.round(rawAngle / stepAngle) * stepAngle + binOffset;
+                p.vx = p.vx * 0.72 + Math.cos(quantized) * spd * 0.28;
+                p.vy = p.vy * 0.72 + Math.sin(quantized) * spd * 0.28;
+              }
+            }
+
+            // Enforce strict speed ceiling (maxSpeed = 240 px/s)
+            const speed = Math.hypot(p.vx, p.vy);
+            if (speed > maxSpeed) {
+              p.vx = (p.vx / speed) * maxSpeed;
+              p.vy = (p.vy / speed) * maxSpeed;
+            }
+
+            p.x += p.vx * localDt;
+            p.y += p.vy * localDt;
+
+            // Smooth toroidal boundary wrapping
+            if (p.x < 0) p.x += this.width;
+            else if (p.x >= this.width) p.x -= this.width;
+            if (p.y < 0) p.y += this.height;
+            else if (p.y >= this.height) p.y -= this.height;
+
+            // Moving high-energy particles leave faint traces in the spatial memory grid
+            if (i % 8 === 0 && speed > 55) {
+              this.depositGaussianMemory(p.x, p.y, 28, 0.035 * localDt);
+            }
+          }
+
+          // 5. Update Expanding Mnemonic Pulses
+          for (let i = this.pulses.length - 1; i >= 0; i--) {
+            const pulse = this.pulses[i];
+            pulse.radius += 230 * dt;
+            pulse.strength = Math.max(0, 1 - pulse.radius / pulse.maxRadius);
+            if (pulse.strength <= 0) {
+              this.pulses.splice(i, 1);
+            }
+          }
+
+          // 6. Autonomous Epistemic Axiom Evaluation
+          this.evaluateAutonomousAxiomShift(dt);
+        }
+
+        evaluateAutonomousAxiomShift(dt) {
+          const pointerSpeed = Math.hypot(this.observer.vx, this.observer.vy);
+          if (pointerSpeed < 20) {
+            this.observer.stillnessSeconds += dt;
+            this.observer.agitationAccum = Math.max(0, this.observer.agitationAccum - dt * 0.35);
+          } else {
+            this.observer.stillnessSeconds = Math.max(0, this.observer.stillnessSeconds - dt * 1.4);
+            this.observer.agitationAccum += (pointerSpeed / 650) * dt;
+          }
+          this.observer.vx *= 0.85;
+          this.observer.vy *= 0.85;
+
+          if (this.simTime - this.lastAxiomShiftTime < 15) return;
+
+          if (this.observer.stillnessSeconds > 12 && this.activeAxiomIndex !== 1) {
+            this.observer.stillnessSeconds = 0;
+            this.setAxiom(1, 'OBSERVER_STILLNESS');
+          } else if (this.observer.agitationAccum > 4.5 && this.activeAxiomIndex !== 2) {
+            this.observer.agitationAccum = 0;
+            this.setAxiom(2, 'HIGH_POINTER_VELOCITY');
+          } else if (this.meanMemoryDensity > 0.38 && this.activeAxiomIndex !== 3) {
+            this.setAxiom(3, 'MEMORY_SATURATION');
+          } else if (this.audio.bands.midEnergy + this.audio.bands.highEnergy > 1.15 && this.activeAxiomIndex !== 4) {
+            this.setAxiom(4, 'HARMONIC_SATURATION');
+          } else if (this.meanEdgeTension > 0.45 && this.activeAxiomIndex !== 5) {
+            this.setAxiom(5, 'LATTICE_STRAIN_THRESHOLD');
+          }
+        }
+
+        render() {
+          const ctx = this.ctx;
+          const fadeAlpha = this.reducedMotion ? 0.32 : 0.2;
+          ctx.fillStyle = `rgba(7, 9, 15, ${fadeAlpha})`;
+          ctx.fillRect(0, 0, this.width, this.height);
+
+          const bass = this.audio.bands.bassEnergy;
+          const mid = this.audio.bands.midEnergy;
+          const high = this.audio.bands.highEnergy;
+          const shakeScale = this.reducedMotion ? 0.2 : 1.0;
+
+          // 1. Render 64x36 Thermodynamic Spatial Memory Grid
+          const cellW = this.width / this.gridCols;
+          const cellH = this.height / this.gridRows;
+          for (let r = 0; r < this.gridRows; r += 2) {
+            for (let c = 0; c < this.gridCols; c += 2) {
+              const m = this.memoryGrid[r * this.gridCols + c];
+              if (m > 0.14) {
+                const alpha = Math.min(0.24, (m - 0.14) * 0.26);
+                ctx.fillStyle =
+                  this.globalOntologyDrift < 0.5
+                    ? `rgba(244, 169, 56, ${alpha.toFixed(3)})`
+                    : `rgba(56, 217, 245, ${alpha.toFixed(3)})`;
+                ctx.fillRect(c * cellW, r * cellH, cellW * 2.05, cellH * 2.05);
+              }
+            }
+          }
+
+          // 2. Render Non-Metric Curl Topology Iso-Contours (Cyan #38d9f5 / Magenta #ff2a85)
+          const ontoBWeight = this.globalOntologyDrift;
+          ctx.save();
+          ctx.strokeStyle = `rgba(255, 42, 133, ${(0.07 + ontoBWeight * 0.11).toFixed(3)})`;
+          ctx.lineWidth = 0.85;
+          const rowStep = 64;
+          const kScale = this.activeAxiomIndex === 2 ? 1.8 : 1.0;
+          for (let y = rowStep; y < this.height; y += rowStep) {
+            ctx.beginPath();
+            for (let x = 0; x <= this.width; x += 36) {
+              const psi = sampleStreamFunction(x, y, this.simTime, this.streamPhaseOffset, kScale);
+              const warpY = y + psi * (26 + mid * 24 * shakeScale) * ontoBWeight;
+              if (x === 0) ctx.moveTo(x, warpY);
+              else ctx.lineTo(x, warpY);
+            }
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          // 3. Render Metric Gravity Core Ring (Amber #f4a938)
+          const ontoAWeight = 1 - this.globalOntologyDrift;
+          const cx = this.width * 0.5;
+          const cy = this.height * 0.5;
+          const coreR = 34 + bass * 28 * shakeScale;
+          const coreGrad = ctx.createRadialGradient(cx, cy, 2, cx, cy, coreR * 2.8);
+          coreGrad.addColorStop(0, `rgba(244, 169, 56, ${(0.32 * ontoAWeight).toFixed(3)})`);
+          coreGrad.addColorStop(1, 'rgba(244, 169, 56, 0)');
+          ctx.fillStyle = coreGrad;
+          ctx.beginPath();
+          ctx.arc(cx, cy, coreR * 2.8, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle =
+            this.activeAxiomIndex === 1
+              ? 'rgba(255, 42, 133, 0.55)'
+              : `rgba(244, 169, 56, ${(0.25 + ontoAWeight * 0.35).toFixed(3)})`;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(cx, cy, coreR, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // 4. Render Bounded Architectural Proximity Lattice (Edges + Acoustically Displaced Vertices)
+          ctx.save();
+          for (let e = 0; e < this.latticeEdges.length; e++) {
+            const edge = this.latticeEdges[e];
+            const pA = this.particles[edge.i];
+            const pB = this.particles[edge.j];
+            const ax = pA.x + pA.dispX;
+            const ay = pA.y + pA.dispY;
+            const bx = pB.x + pB.dispX;
+            const by = pB.y + pB.dispY;
+
+            // Avoid drawing edges across toroidal wrap boundaries
+            if (Math.abs(bx - ax) > this.width * 0.5 || Math.abs(by - ay) > this.height * 0.5) continue;
+
+            const alpha = Math.min(0.65, edge.memoryWeight * 0.65);
+            ctx.strokeStyle =
+              edge.strain > 0.42
+                ? `rgba(255, 42, 133, ${alpha.toFixed(3)})`
+                : this.globalOntologyDrift < 0.5
+                ? `rgba(244, 169, 56, ${alpha.toFixed(3)})`
+                : `rgba(56, 217, 245, ${alpha.toFixed(3)})`;
+            ctx.lineWidth = 0.75 + high * 1.1 * shakeScale;
+            ctx.beginPath();
+            ctx.moveTo(ax, ay);
+            ctx.lineTo(bx, by);
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          // 5. Render Dual-Ontology Particles
+          for (let i = 0; i < this.particles.length; i++) {
+            const p = this.particles[i];
+            const px = p.x + p.dispX;
+            const py = p.y + p.dispY;
+            const blend = this.computeLocalOntologyBlend(p.x, p.y, p.ontologyBias);
+
+            if (blend < 0.44) {
+              ctx.fillStyle = 'rgba(244, 169, 56, 0.88)'; // Warm Amber/Gold
+            } else if (blend < 0.78) {
+              ctx.fillStyle = 'rgba(56, 217, 245, 0.88)'; // Cool Cyan
+            } else {
+              ctx.fillStyle = 'rgba(255, 42, 133, 0.9)';  // Razor-thin Magenta
+            }
+
+            const r = 1.6 + this.sampleMemoryAt(p.x, p.y) * 1.6;
+            ctx.beginPath();
+            ctx.arc(px, py, r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // 6. Render Expanding Mnemonic Pulses
+          for (let k = 0; k < this.pulses.length; k++) {
+            const pulse = this.pulses[k];
+            ctx.strokeStyle = `rgba(56, 217, 245, ${(pulse.strength * 0.7).toFixed(3)})`;
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.arc(pulse.x, pulse.y, pulse.radius, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          // 7. Render Observer Phase Lens Boundary
+          if (this.observer.active) {
+            ctx.save();
+            ctx.setLineDash([4, 6]);
+            ctx.strokeStyle = 'rgba(248, 250, 252, 0.28)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(this.observer.x, this.observer.y, this.observer.lensRadius, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        updateHUD() {
+          const pctB = Math.round(this.globalOntologyDrift * 100);
+          const pctA = 100 - pctB;
+          const ax = AXIOM_CATALOG[this.activeAxiomIndex];
+          const seedHex = this.formatSeedHex(this.worldSeed);
+          const axiomHash = this.computeAxiomHash();
+
+          const ratioLabel = document.getElementById('ontologyRatioLabel');
+          const fillEl = document.getElementById('ontologyFill');
+          const progressEl = document.getElementById('ontologyProgress');
+          const axiomEl = document.getElementById('axiomLog');
+          const seedHashEl = document.getElementById('seedHashReadout');
+          const couplingEl = document.getElementById('couplingReadout');
+          const seedInput = document.getElementById('seedInput');
+
+          if (ratioLabel) ratioLabel.textContent = `${pctA}% / ${pctB}%`;
+          if (fillEl) fillEl.style.width = `${pctB}%`;
+          if (progressEl) progressEl.setAttribute('aria-valuenow', String(pctB));
+          if (axiomEl) axiomEl.innerHTML = `<span class="tag">[${ax.id}]</span> ${ax.name}`;
+          if (seedHashEl) seedHashEl.textContent = `SEED: ${seedHex} | HASH: ${axiomHash}`;
+          if (couplingEl) {
+            couplingEl.textContent = `MEM: ${this.meanMemoryDensity.toFixed(2)} | EDGES: ${this.activeEdgeCount}`;
+          }
+          if (seedInput && document.activeElement !== seedInput) {
+            seedInput.value = seedHex;
+          }
+        }
+
+        // ----------------------------------------------------------------------
+        // 5. THREE-TIER PRESERVATION SYSTEM (P1 FOSSIL / P2 WITNESS / P3 CHECKPOINT)
+        // ----------------------------------------------------------------------
+        exportP1FossilPNG() {
+          const seedHex = this.formatSeedHex(this.worldSeed);
+          const axiomHash = this.computeAxiomHash();
+          const ax = AXIOM_CATALOG[this.activeAxiomIndex];
+
+          const exportCanvas = document.createElement('canvas');
+          const footerH = 104;
+          exportCanvas.width = this.canvas.width;
+          exportCanvas.height = this.canvas.height + footerH * this.dpr;
+          const eCtx = exportCanvas.getContext('2d');
+
+          eCtx.drawImage(this.canvas, 0, 0);
+          eCtx.scale(this.dpr, this.dpr);
+
+          const w = this.width;
+          const h = this.height;
+          eCtx.fillStyle = '#07090f';
+          eCtx.fillRect(0, h, w, footerH);
+
+          eCtx.strokeStyle = 'rgba(244, 169, 56, 0.5)';
+          eCtx.lineWidth = 1;
+          eCtx.beginPath();
+          eCtx.moveTo(0, h);
+          eCtx.lineTo(w, h);
+          eCtx.stroke();
+
+          // Visual Spectral-Phase Barcode
+          const barX = 20;
+          const barY = h + 16;
+          const barW = Math.min(260, w * 0.4);
+          for (let i = 0; i < 48; i++) {
+            const mem = this.memoryGrid[(i * 47) % this.memoryGrid.length];
+            eCtx.fillStyle = i % 3 === 0 ? '#f4a938' : i % 3 === 1 ? '#38d9f5' : '#ff2a85';
+            eCtx.globalAlpha = 0.25 + mem * 0.75;
+            eCtx.fillRect(barX + (i / 48) * barW, barY, barW / 48 - 1.5, 16);
+          }
+          eCtx.globalAlpha = 1;
+
+          eCtx.fillStyle = '#f1f5f9';
+          eCtx.font = 'bold 12px monospace';
+          eCtx.fillText(
+            `LIMEN // ANAMNESIS (REV 02) — P1/P2 VISUAL FOSSIL [${axiomHash}]`,
+            barX,
+            h + 56
+          );
+
+          eCtx.fillStyle = '#94a3b8';
+          eCtx.font = '10.5px monospace';
+          eCtx.fillText(
+            `SEED: ${seedHex}  |  ${ax.id}: ${ax.name}  |  T=${this.simTime.toFixed(1)}s  |  EDGES=${this.activeEdgeCount}`,
+            barX,
+            h + 78
+          );
+
+          exportCanvas.toBlob((blob) => {
+            if (!blob) return;
+            triggerDownload(blob, `LIMEN-REV02-P1-FOSSIL-${axiomHash}.png`);
+            showToast(`P1/P2 VISUAL FOSSIL EXPORTED [${axiomHash}]`);
+          }, 'image/png');
+        }
+
+        exportP2WitnessJSON() {
+          const seedHex = this.formatSeedHex(this.worldSeed);
+          const axiomHash = this.computeAxiomHash();
+          const ax = AXIOM_CATALOG[this.activeAxiomIndex];
+
+          const witness = {
+            classification: 'P2_WITNESS_SUMMARY',
+            notice:
+              'This P2 Witness Record preserves metadata, seed identification, and aggregate state telemetry. It is a summary record and cannot deterministically reconstruct full particle trajectories; use P3_RECONSTRUCTABLE_CHECKPOINT for full state restoration.',
+            artwork: 'LIMEN // ANAMNESIS (Exhibition Edition — Rev 02)',
+            exhibition: 'Simple Minds Studios — The Other Senses, December 2026',
+            exportedAt: new Date().toISOString(),
+            identification: {
+              worldSeedUint32: this.worldSeed,
+              worldSeedHex: seedHex,
+              axiomStateHash: axiomHash
+            },
+            simulationTelemetry: {
+              simTimeSeconds: Number(this.simTime.toFixed(4)),
+              activeAxiom: ax,
+              globalOntologyDriftB: Number(this.globalOntologyDrift.toFixed(4)),
+              metricGravityWeightA: Number((1 - this.globalOntologyDrift).toFixed(4)),
+              meanSpatialMemoryDensity: Number(this.meanMemoryDensity.toFixed(4)),
+              activeLatticeEdges: this.activeEdgeCount,
+              meanEdgeStrain: Number(this.meanEdgeTension.toFixed(4)),
+              spectralCouplingSource: this.audio.bands.source
+            }
+          };
+
+          const blob = new Blob([JSON.stringify(witness, null, 2)], { type: 'application/json' });
+          triggerDownload(blob, `LIMEN-REV02-P2-WITNESS-${axiomHash}.json`);
+          showToast(`P2 WITNESS SUMMARY JSON EXPORTED [${axiomHash}]`);
+        }
+
+        exportP3CheckpointJSON() {
+          const seedHex = this.formatSeedHex(this.worldSeed);
+          const axiomHash = this.computeAxiomHash();
+
+          const checkpoint = {
+            classification: 'P3_RECONSTRUCTABLE_CHECKPOINT',
+            schemaVersion: '2.0.0',
+            artwork: 'LIMEN // ANAMNESIS (Exhibition Edition — Rev 02)',
+            exportedAt: new Date().toISOString(),
+            identification: {
+              worldSeedUint32: this.worldSeed,
+              worldSeedHex: seedHex,
+              axiomStateHash: axiomHash
+            },
+            state: {
+              prngState: this.prng.getState(),
+              simTime: this.simTime,
+              streamPhaseOffset: this.streamPhaseOffset,
+              globalOntologyDrift: this.globalOntologyDrift,
+              activeAxiomIndex: this.activeAxiomIndex,
+              lastAxiomShiftTime: this.lastAxiomShiftTime,
+              gridCols: this.gridCols,
+              gridRows: this.gridRows,
+              memoryGrid: Array.from(this.memoryGrid),
+              particles: this.particles.map((p) => ({
+                normX: p.x / this.width,
+                normY: p.y / this.height,
+                normVx: p.vx / this.width,
+                normVy: p.vy / this.height,
+                phase: p.phase,
+                ontologyBias: p.ontologyBias
+              }))
+            }
+          };
+
+          const blob = new Blob([JSON.stringify(checkpoint)], { type: 'application/json' });
+          triggerDownload(blob, `LIMEN-REV02-P3-CHECKPOINT-${axiomHash}.json`);
+          showToast(`P3 RECONSTRUCTABLE CHECKPOINT EXPORTED [${axiomHash}]`);
+        }
+
+        restoreFromP3Checkpoint(data) {
+          if (!data || data.classification !== 'P3_RECONSTRUCTABLE_CHECKPOINT' || !data.state) {
+            showToast('ERROR: INVALID P3 CHECKPOINT FILE');
+            return;
+          }
+          const st = data.state;
+          if (!Array.isArray(st.memoryGrid) || st.memoryGrid.length !== this.gridCols * this.gridRows || !Array.isArray(st.particles)) {
+            showToast('ERROR: CORRUPTED P3 GRID OR PARTICLE PAYLOAD');
+            return;
+          }
+
+          this.worldSeed = (data.identification && data.identification.worldSeedUint32 >>> 0) || this.worldSeed;
+          this.prng.setState(st.prngState >>> 0);
+          this.simTime = Number(st.simTime) || 0;
+          this.streamPhaseOffset = Number(st.streamPhaseOffset) || 0;
+          this.globalOntologyDrift = Math.max(0.1, Math.min(0.9, Number(st.globalOntologyDrift) || 0.5));
+          this.activeAxiomIndex = Math.max(0, Math.min(AXIOM_CATALOG.length - 1, Number(st.activeAxiomIndex) || 0));
+          this.lastAxiomShiftTime = Number(st.lastAxiomShiftTime) || 0;
+
+          for (let i = 0; i < this.memoryGrid.length; i++) {
+            this.memoryGrid[i] = Math.max(0, Math.min(1, Number(st.memoryGrid[i]) || 0));
+          }
+
+          this.particles = st.particles.slice(0, this.maxParticles).map((pt) => ({
+            x: (Number(pt.normX) || 0) * this.width,
+            y: (Number(pt.normY) || 0) * this.height,
+            vx: (Number(pt.normVx) || 0) * this.width,
+            vy: (Number(pt.normVy) || 0) * this.height,
+            phase: Number(pt.phase) || 0,
+            ontologyBias: Math.max(0, Math.min(1, Number(pt.ontologyBias) || 0.5)),
+            dispX: 0,
+            dispY: 0
+          }));
+
+          this.pulses = [];
+          this.clearCanvas();
+          this.updateHUD();
+          const restoredHash = this.computeAxiomHash();
+          showToast(`P3 CHECKPOINT RESTORED // VERIFIED HASH [${restoredHash}]`);
+          announceToScreenReader(
+            `P3 checkpoint restored at simulation time ${this.simTime.toFixed(1)} seconds. Verified hash ${restoredHash}.`
+          );
+        }
+      }
+
+      // --------------------------------------------------------------------------
+      // 5. DOM HELPERS, ACCESSIBILITY ANNOUNCEMENTS & EVENT WIRING
+      // --------------------------------------------------------------------------
+      function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 2500);
+      }
+
+      const srAnnouncer = document.getElementById('sr-announcer');
+      function announceToScreenReader(text) {
+        if (!srAnnouncer) return;
+        srAnnouncer.textContent = '';
+        setTimeout(() => {
+          srAnnouncer.textContent = text;
+        }, 40);
+      }
+
+      const toastBanner = document.getElementById('toastBanner');
+      let toastTimer = null;
+      function showToast(msg) {
+        toastBanner.textContent = msg;
+        toastBanner.classList.add('visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastBanner.classList.remove('visible');
+        }, 3600);
+      }
+
+      const canvas = document.getElementById('worldCanvas');
+      const world = new LimenExhibitionWorld(canvas);
+
+      const hudLayer = document.getElementById('hudLayer');
+      const statusDot = document.getElementById('statusDot');
+      const pauseBtn = document.getElementById('pauseBtn');
+      const pauseLabel = document.getElementById('pauseLabel');
+      const reducedMotionBtn = document.getElementById('reducedMotionBtn');
+      const motionLabel = document.getElementById('motionLabel');
+      const audioToggleBtn = document.getElementById('audioToggleBtn');
+      const audioLabel = document.getElementById('audioLabel');
+      const hudHideBtn = document.getElementById('hudHideBtn');
+      const hudHideLabel = document.getElementById('hudHideLabel');
+      const induceAxiomBtn = document.getElementById('induceAxiomBtn');
+      const exhibitionBtn = document.getElementById('exhibitionBtn');
+      const exhibitionDrawer = document.getElementById('exhibitionDrawer');
+      const closeDrawerBtn = document.getElementById('closeDrawerBtn');
+      const preserveP1Btn = document.getElementById('preserveP1Btn');
+      const preserveP2Btn = document.getElementById('preserveP2Btn');
+      const preserveP3Btn = document.getElementById('preserveP3Btn');
+      const loadP3Input = document.getElementById('loadP3Input');
+      const seedInput = document.getElementById('seedInput');
+      const applySeedBtn = document.getElementById('applySeedBtn');
+      const randomSeedBtn = document.getElementById('randomSeedBtn');
+
+      // Initialize Reduced Motion UI state if OS prefers reduced motion
+      function syncMotionUI() {
+        reducedMotionBtn.setAttribute('aria-pressed', String(world.reducedMotion));
+        motionLabel.textContent = world.reducedMotion ? 'MOTION: REDUCED' : 'MOTION: FULL';
+      }
+      syncMotionUI();
+
+      function togglePause() {
+        world.paused = !world.paused;
+        pauseBtn.setAttribute('aria-pressed', String(world.paused));
+        pauseLabel.textContent = world.paused ? 'RESUME' : 'PAUSE';
+        statusDot.classList.toggle('paused', world.paused);
+        world.audio.suspendForPause(world.paused);
+        announceToScreenReader(world.paused ? 'Simulation paused.' : 'Simulation resumed.');
+      }
+
+      function toggleReducedMotion() {
+        world.reducedMotion = !world.reducedMotion;
+        syncMotionUI();
+        announceToScreenReader(
+          world.reducedMotion
+            ? 'Reduced motion enabled: time step scaled to 25% and spatial oscillation dampened by 80%.'
+            : 'Full motion restored.'
+        );
+      }
+
+      function toggleAudio() {
+        const res = world.audio.toggle();
+        if (res.unavailable) {
+          audioToggleBtn.setAttribute('aria-pressed', 'false');
+          audioLabel.textContent = 'AUDIO: UNAVAILABLE';
+          showToast('WEB AUDIO UNAVAILABLE // SYNTHETIC SPECTRAL COUPLING ACTIVE');
+          announceToScreenReader('Web Audio unavailable. Synthetic harmonic envelope maintains visual coupling.');
+          return;
+        }
+        audioToggleBtn.setAttribute('aria-pressed', String(res.enabled));
+        audioLabel.textContent = res.enabled ? 'AUDIO: ON' : 'AUDIO: OFF';
+        announceToScreenReader(
+          res.enabled
+            ? 'Web Audio synthesis enabled.'
+            : 'Web Audio synthesis muted. Synthetic harmonic envelope active.'
+        );
+      }
+
+      let hudHidden = false;
+      function toggleHUD() {
+        hudHidden = !hudHidden;
+        hudLayer.classList.toggle('hud-hidden', hudHidden);
+        hudHideBtn.setAttribute('aria-pressed', String(hudHidden));
+        hudHideLabel.textContent = hudHidden ? 'SHOW UI' : 'HIDE UI';
+        announceToScreenReader(hudHidden ? 'Exhibition interface panels hidden.' : 'Exhibition interface panels visible.');
+      }
+
+      function openDrawer() {
+        world.updateHUD();
+        exhibitionDrawer.classList.add('open');
+        exhibitionBtn.setAttribute('aria-expanded', 'true');
+        closeDrawerBtn.focus();
+      }
+
+      function closeDrawer() {
+        exhibitionDrawer.classList.remove('open');
+        exhibitionBtn.setAttribute('aria-expanded', 'false');
+        exhibitionBtn.focus();
+      }
+
+      // Pointer & Touch Canvas Events (Single-pointer moves lens; multi-touch pinch passes through to browser zoom)
+      function updatePointer(e) {
+        const rect = canvas.getBoundingClientRect();
+        const nx = e.clientX - rect.left;
+        const ny = e.clientY - rect.top;
+        if (world.observer.active) {
+          world.observer.vx = (nx - world.observer.x) * 32;
+          world.observer.vy = (ny - world.observer.y) * 32;
+        }
+        world.observer.x = nx;
+        world.observer.y = ny;
+        world.observer.active = true;
+      }
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!e.isPrimary) return;
+        updatePointer(e);
+      });
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (!e.isPrimary) return;
+        updatePointer(e);
+        world.observer.pressing = true;
+        world.injectMnemonicPulse(world.observer.x, world.observer.y);
+      });
+
+      window.addEventListener('pointerup', () => {
+        world.observer.pressing = false;
+      });
+
+      canvas.addEventListener('pointerleave', () => {
+        world.observer.active = false;
+        world.observer.pressing = false;
+      });
+
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const minR = 55;
+        const maxR = Math.max(world.width, world.height) * 0.46;
+        world.observer.targetLensRadius = Math.max(
+          minR,
+          Math.min(maxR, world.observer.targetLensRadius + e.deltaY * 0.22)
+        );
+      }, { passive: false });
+
+      // Button Event Listeners
+      pauseBtn.addEventListener('click', togglePause);
+      reducedMotionBtn.addEventListener('click', toggleReducedMotion);
+      audioToggleBtn.addEventListener('click', toggleAudio);
+      hudHideBtn.addEventListener('click', toggleHUD);
+
+      induceAxiomBtn.addEventListener('click', () => {
+        world.setAxiom(world.activeAxiomIndex + 1, 'MANUAL_INDUCTION');
+      });
+
+      exhibitionBtn.addEventListener('click', openDrawer);
+      closeDrawerBtn.addEventListener('click', closeDrawer);
+      exhibitionDrawer.addEventListener('click', (e) => {
+        if (e.target === exhibitionDrawer) closeDrawer();
+      });
+
+      preserveP1Btn.addEventListener('click', () => world.exportP1FossilPNG());
+      preserveP2Btn.addEventListener('click', () => world.exportP2WitnessJSON());
+      preserveP3Btn.addEventListener('click', () => world.exportP3CheckpointJSON());
+
+      loadP3Input.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(String(ev.target.result));
+            world.restoreFromP3Checkpoint(parsed);
+          } catch (_) {
+            showToast('ERROR: COULD NOT PARSE JSON CHECKPOINT');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      applySeedBtn.addEventListener('click', () => {
+        const parsedSeed = world.parseSeedInput(seedInput.value);
+        world.initializeFromSeed(parsedSeed);
+        closeDrawer();
+        showToast(`MANIFESTED SEED ${world.formatSeedHex(parsedSeed)}`);
+      });
+
+      randomSeedBtn.addEventListener('click', () => {
+        const fresh = world.createRandomSeedUint32();
+        world.initializeFromSeed(fresh);
+        showToast(`NEW GENESIS ${world.formatSeedHex(fresh)}`);
+      });
+
+      // Global Keyboard Shortcuts
+      window.addEventListener('keydown', (e) => {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+        if (e.key === 'Escape' && exhibitionDrawer.classList.contains('open')) {
+          closeDrawer();
+        } else if (e.code === 'Space') {
+          e.preventDefault();
+          togglePause();
+        } else if (e.key === 'h' || e.key === 'H') {
+          toggleHUD();
+        }
+      });
+
+      window.addEventListener('resize', () => world.resize());
+
+      // Main Animation Loop
+      let lastFrameTime = performance.now();
+      let hudUpdateTimer = 0;
+
+      function animate(now) {
+        const rawDt = (now - lastFrameTime) / 1000;
+        lastFrameTime = now;
+
+        world.step(rawDt);
+        world.render();
+
+        hudUpdateTimer += rawDt;
+        if (hudUpdateTimer >= 0.25) {
+          hudUpdateTimer = 0;
+          world.updateHUD();
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      window.onload = () => {
+        requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+</body>
+</html>

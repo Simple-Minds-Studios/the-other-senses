@@ -1,0 +1,2247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Periphery — Exhibition Edition · The Ambient Intelligence Experiment</title>
+<!-- Exhibition Edition: no external requests of any kind. Typography is the
+     visitor's own system serif and monospace — the page works fully offline. -->
+<style>
+  :root{
+    --bg:#f3eee3;
+    --bg-soft:#eae3d2;
+    --ink:#1d1a14;
+    --ink-soft:#4c463a;
+    --muted:#7d7462;
+    --line:#cfc4ab;
+    --accent:#b06f16;      /* kiln amber */
+    --accent-2:#2e6f6a;    /* pond teal */
+    --stage:#141310;
+    --stage-2:#1c1b17;
+    --stage-ink:#ece5d3;
+    --stage-mut:#9b937f;
+    --chip:#efe9da;
+    --serif:Georgia, "Iowan Old Style", "Times New Roman", serif;
+    --mono:ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#121110;
+      --bg-soft:#1a1916;
+      --ink:#ece5d3;
+      --ink-soft:#c9c0ab;
+      --muted:#8f8772;
+      --line:#35322a;
+      --accent:#e0a458;
+      --accent-2:#7fc4bb;
+      --chip:#1e1d19;
+    }
+  }
+  *{ box-sizing:border-box; }
+  html{ scroll-behavior:smooth; }
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:var(--serif); font-size:19px; line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{ background:var(--accent); color:#fff; }
+
+  .wrap{ max-width:1180px; margin:0 auto; padding:0 clamp(16px,4vw,44px); }
+
+  /* ---------- masthead (the artwork's title block, as in a gallery) ---------- */
+  header.mast{ padding:clamp(30px,6vh,64px) 0 22px; }
+  .commission{
+    font-family:var(--mono); font-size:12.5px; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--muted); display:flex; flex-wrap:wrap; gap:6px 18px; margin:0 0 26px;
+  }
+  .commission b{ color:var(--ink-soft); font-weight:500; }
+  h1.title{
+    font-weight:300; font-size:clamp(58px,11vw,124px); line-height:.92; letter-spacing:.01em;
+    margin:0; text-transform:uppercase;
+  }
+  h1.title em{ font-style:italic; font-weight:300; text-transform:none; letter-spacing:0; }
+  .governing{
+    margin:26px 0 0; max-width:640px; font-size:clamp(19px,2.4vw,24px); font-style:italic;
+    color:var(--ink-soft); line-height:1.45;
+  }
+  .governing .q{ color:var(--accent); font-style:normal; }
+
+  /* ---------- the stage ---------- */
+  .stage-frame{
+    margin-top:34px; background:var(--stage); color:var(--stage-ink);
+    border:1px solid #000; outline:1px solid var(--line); outline-offset:5px;
+  }
+  .stage-grid{ display:grid; grid-template-columns:minmax(0,1fr) 322px; }
+  .canvas-cell{ position:relative; background:var(--stage); }
+  canvas#field{ display:block; width:100%; height:auto; aspect-ratio:4/3; touch-action:none; cursor:crosshair; }
+  .hud{
+    position:absolute; top:0; left:0; right:0; display:flex; justify-content:space-between; align-items:flex-start;
+    padding:12px 14px; pointer-events:none; font-family:var(--mono); font-size:12px; color:var(--stage-mut);
+  }
+  .hud .clock{ color:var(--stage-ink); font-size:15px; letter-spacing:.06em; }
+  .hud .phase{ text-transform:uppercase; letter-spacing:.18em; font-size:11px; margin-top:2px; }
+  .hud .att{ text-align:right; max-width:46%; }
+  .hud .att b{ color:var(--accent); font-weight:500; }
+  .senses{
+    position:absolute; left:14px; bottom:12px; display:flex; gap:14px; pointer-events:none;
+    font-family:var(--mono); font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--stage-mut);
+  }
+  .sense{ display:flex; flex-direction:column; gap:4px; align-items:flex-start; }
+  .sense .bar{ width:44px; height:3px; background:#33322b; position:relative; overflow:hidden; }
+  .sense .bar i{ position:absolute; inset:0; transform-origin:left; background:var(--c,#ccc); transform:scaleX(0); }
+
+  /* notebook */
+  .notebook{
+    border-left:1px solid #2c2b25; background:var(--stage-2); display:flex; flex-direction:column; min-height:0;
+  }
+  .notebook header{
+    padding:12px 16px 10px; border-bottom:1px solid #2c2b25;
+    font-family:var(--mono); font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--stage-mut);
+    display:flex; justify-content:space-between; gap:8px;
+  }
+  .notebook header .live{ color:var(--accent-2); }
+  ol#log{
+    list-style:none; margin:0; padding:10px 16px 14px; overflow-y:auto; flex:1;
+    font-size:15.5px; line-height:1.5; max-height:560px; scrollbar-width:thin;
+  }
+  ol#log li{ padding:7px 0; border-bottom:1px dotted #2e2d26; animation:enter .7s ease both; }
+  ol#log li:last-child{ border-bottom:none; }
+  ol#log .t{ font-family:var(--mono); font-size:11px; color:var(--accent); display:block; letter-spacing:.08em; margin-bottom:1px; }
+  ol#log li.dream{ font-style:italic; color:#cfd8cf; }
+  ol#log li.relation{ color:#d9c9a8; }
+  ol#log li.forget{ color:var(--stage-mut); font-size:14px; }
+  ol#log li.you{ color:#bcd6d2; }
+  @keyframes enter{ from{ opacity:0; transform:translateY(4px);} to{ opacity:1; transform:none;} }
+  @media (prefers-reduced-motion: reduce){ ol#log li{ animation:none; } html{ scroll-behavior:auto; } }
+  body.calm ol#log li{ animation:none; }
+
+  /* Exhibition Edition additions */
+  .sr-only{
+    position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden;
+    clip:rect(0 0 0 0); clip-path:inset(50%); white-space:nowrap; border:0;
+  }
+  .inwords{
+    border-top:1px solid #2c2b25; background:var(--stage-2); color:var(--stage-mut);
+    font-family:var(--mono); font-size:12.5px; line-height:1.65; letter-spacing:.02em;
+    padding:10px 16px;
+  }
+  .inwords b{ color:var(--stage-ink); font-weight:500; }
+  .preserve{
+    border-top:1px solid #2c2b25; padding:12px 14px 14px; background:var(--stage);
+  }
+  .preserve h3{
+    margin:0 0 4px; font-family:var(--mono); font-weight:500; font-size:11px; letter-spacing:.16em;
+    text-transform:uppercase; color:var(--stage-mut);
+  }
+  .preserve p{ margin:0 0 10px; font-size:14.5px; font-style:italic; color:var(--stage-mut); max-width:640px; line-height:1.5; }
+  .preserve .row{ display:flex; flex-wrap:wrap; gap:9px; align-items:center; }
+  .preserve .cls{ font-family:var(--mono); font-style:normal; font-size:10.5px; letter-spacing:.1em; color:var(--accent); display:block; margin-top:2px; }
+  #restoreStatus{ margin:10px 0 0; font-family:var(--mono); font-size:12px; letter-spacing:.03em; color:var(--accent-2); min-height:1.2em; max-width:760px; line-height:1.6; }
+  label.ctl-file{
+    font-family:var(--mono); font-size:12.5px; letter-spacing:.05em; min-height:40px;
+    padding:9px 14px; border-radius:999px; cursor:pointer; display:inline-flex; align-items:center;
+    background:transparent; color:var(--stage-ink); border:1px solid #4a483d;
+  }
+  label.ctl-file:hover{ border-color:var(--accent); color:#fff; }
+  @media (pointer:coarse){
+    button.ctl, button.keep, label.ctl-file{ min-height:44px; padding:11px 16px; }
+    .daydrag input[type="range"]{ min-height:44px; }
+  }
+  .changelog{ border:1px solid var(--line); }
+  .changelog > div{ padding:18px 22px; border-bottom:1px solid var(--line); }
+  .changelog > div:last-child{ border-bottom:none; }
+  .changelog h3{ font-family:var(--mono); font-weight:500; font-size:12.5px; letter-spacing:.1em; margin:0 0 10px; color:var(--ink); }
+  .changelog h3 .n{ color:var(--accent); }
+  .changelog dl{ margin:0; font-size:16px; }
+  .changelog dt{ font-family:var(--mono); font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--accent-2); margin-top:10px; }
+  .changelog dt:first-child{ margin-top:0; }
+  .changelog dd{ margin:2px 0 0; color:var(--ink-soft); }
+  .tag{
+    font-family:var(--mono); font-size:10.5px; letter-spacing:.12em; padding:2px 7px;
+    border:1px solid var(--line); border-radius:999px; color:var(--ink-soft); white-space:nowrap;
+  }
+
+  /* controls */
+  .controls{
+    border-top:1px solid #2c2b25; padding:12px 14px; display:flex; flex-wrap:wrap; gap:9px; align-items:center;
+    background:var(--stage);
+  }
+  .controls .sep{ width:1px; align-self:stretch; background:#2c2b25; margin:2px 2px; }
+  button.ctl, button.keep{
+    font-family:var(--mono); font-size:12.5px; letter-spacing:.05em; min-height:40px;
+    padding:9px 14px; border-radius:999px; cursor:pointer;
+    background:transparent; color:var(--stage-ink); border:1px solid #4a483d;
+    transition:border-color .2s, background .2s, color .2s;
+  }
+  button.ctl:hover, button.keep:hover{ border-color:var(--accent); color:#fff; }
+  button.ctl[aria-pressed="true"]{ background:var(--accent); border-color:var(--accent); color:#171410; }
+  button.ctl:disabled{ opacity:.38; cursor:default; }
+  button.ctl:disabled:hover{ border-color:#4a483d; color:var(--stage-ink); }
+  button.keep{ border-color:var(--accent-2); color:#cfe8e3; }
+  button.keep:hover{ border-color:var(--accent-2); background:#22423e; }
+  .daydrag{ display:flex; align-items:center; gap:10px; font-family:var(--mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--stage-mut); flex:1 1 210px; min-width:200px; }
+  .daydrag input[type="range"]{ flex:1; accent-color:var(--accent); min-height:40px; cursor:pointer; }
+
+  /* memory shelf */
+  .shelf{
+    border-top:1px solid #2c2b25; padding:13px 14px 15px; background:var(--stage);
+  }
+  .shelf h3{
+    margin:0 0 9px; font-family:var(--mono); font-weight:500; font-size:11px; letter-spacing:.16em;
+    text-transform:uppercase; color:var(--stage-mut); display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;
+  }
+  .shelf h3 .forgot{ color:#6f6a58; text-transform:none; letter-spacing:.03em; }
+  .keeps{ display:flex; flex-wrap:wrap; gap:8px; }
+  .keep-chip{
+    font-size:14.5px; font-style:italic; color:var(--stage-ink); background:#201f1a;
+    border:1px solid #3a382d; border-radius:3px; padding:7px 11px 7px 9px; display:flex; gap:8px; align-items:baseline; max-width:100%;
+  }
+  .keep-chip .g{ font-style:normal; font-size:13px; }
+  .shelf .empty{ font-style:italic; color:var(--stage-mut); font-size:15px; }
+
+  /* ---------- prose sections ---------- */
+  section.prose{ padding:clamp(44px,7vh,76px) 0 0; }
+  .prose-grid{ display:grid; grid-template-columns:230px minmax(0,1fr); gap:clamp(18px,4vw,54px); }
+  .prose h2{
+    font-family:var(--mono); font-weight:500; font-size:12.5px; letter-spacing:.18em; text-transform:uppercase;
+    color:var(--accent); margin:6px 0 0;
+  }
+  .prose .body{ max-width:680px; }
+  .prose p{ margin:0 0 1em; color:var(--ink-soft); }
+  .prose p:first-child{ color:var(--ink); font-size:21px; line-height:1.5; }
+  .prose p strong{ color:var(--ink); font-weight:600; }
+  .prose em.term{ font-style:italic; color:var(--accent); }
+  ol.steps{ margin:0; padding:0; list-style:none; counter-reset:step; }
+  ol.steps li{
+    counter-increment:step; padding:0 0 14px 46px; position:relative; color:var(--ink-soft);
+  }
+  ol.steps li::before{
+    content:counter(step,decimal-leading-zero); position:absolute; left:0; top:1px;
+    font-family:var(--mono); font-size:12px; color:var(--accent); letter-spacing:.05em;
+  }
+  ol.steps li b{ color:var(--ink); font-weight:600; }
+
+  .versus{ display:grid; grid-template-columns:1fr 1fr; border:1px solid var(--line); }
+  .versus > div{ padding:20px 22px; }
+  .versus > div + div{ border-left:1px solid var(--line); }
+  .versus h3{ font-family:var(--mono); font-weight:500; font-size:12px; letter-spacing:.16em; text-transform:uppercase; margin:0 0 12px; }
+  .versus .real h3{ color:var(--accent-2); }
+  .versus .sim h3{ color:var(--accent); }
+  .versus ul{ margin:0; padding:0; list-style:none; }
+  .versus li{ padding:6px 0 6px 18px; position:relative; font-size:16.5px; color:var(--ink-soft); border-bottom:1px dotted var(--line); }
+  .versus li:last-child{ border-bottom:none; }
+  .versus li::before{ content:"—"; position:absolute; left:0; color:var(--muted); }
+
+  ul.plain{ margin:0; padding:0; list-style:none; }
+  ul.plain li{ padding:7px 0 7px 20px; position:relative; color:var(--ink-soft); border-bottom:1px dotted var(--line); }
+  ul.plain li:last-child{ border-bottom:none; }
+  ul.plain li::before{ content:"·"; position:absolute; left:4px; color:var(--accent); font-weight:700; }
+  ul.plain li b{ color:var(--ink); font-weight:600; }
+
+  footer.colophon{
+    margin-top:clamp(52px,8vh,84px); border-top:1px solid var(--line); padding:26px 0 54px;
+    font-family:var(--mono); font-size:12.5px; color:var(--muted); line-height:1.9; letter-spacing:.03em;
+  }
+  footer.colophon a{ color:var(--accent); text-decoration:none; border-bottom:1px solid var(--accent); padding-bottom:1px; }
+  footer.colophon .big{ font-family:var(--serif); font-size:19px; font-style:italic; color:var(--ink-soft); letter-spacing:0; line-height:1.5; max-width:620px; }
+
+  @media (max-width:900px){
+    .stage-grid{ grid-template-columns:1fr; }
+    .notebook{ border-left:none; border-top:1px solid #2c2b25; }
+    ol#log{ max-height:340px; }
+    .prose-grid{ grid-template-columns:1fr; gap:10px; }
+    .versus{ grid-template-columns:1fr; }
+    .versus > div + div{ border-left:none; border-top:1px solid var(--line); }
+    .senses{ display:none; }
+    body{ font-size:18px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="mast">
+    <p class="commission">
+      <span><b>Simple Minds Studios</b></span>
+      <span>Experimental Arts · 2026</span>
+      <span>Commissioned artist · Flint</span>
+      <span>Creative direction · Unrestricted</span>
+      <span><b>Exhibition Edition</b> · THE OTHER SENSES · Technical Revision 02 · Final Conservation Notice · December 2026</span>
+    </p>
+    <h1 class="title">Peri<em>phery</em></h1>
+    <p class="governing"><span class="q">The governing question —</span> if artificial intelligence became another way of sensing the world, rather than another way of answering questions, what would the world become?</p>
+  </header>
+
+  <!-- ================= THE WORK ================= -->
+  <div class="stage-frame">
+    <div class="stage-grid">
+      <div class="canvas-cell">
+        <canvas id="field" width="880" height="660" role="img"
+          aria-label="A simulated room perceived by an ambient intelligence. Six ordinary objects — a window, a clock, a kettle, a refrigerator, a plant and a set of keys — emit drifting signals while the intelligence's attention moves among them."></canvas>
+        <div class="hud">
+          <div>
+            <div class="clock" id="hudClock">07:12</div>
+            <div class="phase" id="hudPhase">Morning</div>
+          </div>
+          <div class="att" id="hudAtt">the sense is waking</div>
+        </div>
+        <div class="senses" aria-hidden="true">
+          <div class="sense">Light<span class="bar"><i id="sLight" style="--c:#e8c877"></i></span></div>
+          <div class="sense">Sound<span class="bar"><i id="sSound" style="--c:#d98e4a"></i></span></div>
+          <div class="sense">Heat<span class="bar"><i id="sHeat" style="--c:#c65b3a"></i></span></div>
+          <div class="sense">Motion<span class="bar"><i id="sMotion" style="--c:#7fc4bb"></i></span></div>
+          <div class="sense">Stillness<span class="bar"><i id="sStill" style="--c:#a8a294"></i></span></div>
+        </div>
+      </div>
+
+      <aside class="notebook" aria-label="The intelligence's notebook — its own memory, which retains only the most recent 70 entries">
+        <header><span>Field notebook · its memory, last 70 entries</span><span class="live" id="nbState">● perceiving</span></header>
+        <ol id="log" aria-live="polite"></ol>
+      </aside>
+    </div>
+
+    <div class="inwords" id="inWords" aria-label="The room, described in words">The room, in words: the sense is waking.</div>
+    <div class="sr-only" id="announcer" aria-live="polite" aria-atomic="true"></div>
+
+    <div class="controls">
+      <button class="ctl" id="btnSound" aria-pressed="false">Sound · off</button>
+      <button class="ctl" id="btnPause" aria-pressed="false">Pause the day</button>
+      <button class="ctl" id="btnCalm" aria-pressed="false">Motion · full</button>
+      <span class="sep" aria-hidden="true"></span>
+      <button class="ctl" id="btnMoth">Release a moth</button>
+      <button class="ctl" id="btnRain" aria-pressed="false">Call the rain</button>
+      <label class="daydrag">Drag the day
+        <input type="range" id="daySlider" min="0" max="1439" value="432" aria-label="Time of day, in minutes after midnight" />
+      </label>
+    </div>
+
+    <div class="preserve">
+      <h3>Keeping — three different things, honestly labelled</h3>
+      <p>The postcard is a picture. The notebook is what the intelligence still remembers — it forgets, by design. The archive is the exhibition's own record, kept separately: it holds up to 20,000 records, and past that cap the oldest are dropped and the drop is counted. The state file can put this room back — retained notebook entries, counters and the original session's provenance included — and only after the whole file has been validated; a rejected file leaves the room exactly as it was.</p>
+      <div class="row">
+        <button class="keep" id="btnCard">Keep this moment · image<span class="cls">P1 — Impression</span></button>
+        <button class="keep" id="btnNotes">Keep its notebook · text<span class="cls">P2 — Witness Record · partial by design</span></button>
+        <button class="keep" id="btnArchive">Keep the archive · text<span class="cls">P2 — Witness Record · the exhibition's record</span></button>
+        <button class="keep" id="btnState">Keep the state · JSON<span class="cls">P3 — Reconstruction</span></button>
+        <label class="ctl-file" for="fileRestore">Restore a kept state</label>
+        <input class="sr-only" type="file" id="fileRestore" accept="application/json,.json" />
+      </div>
+      <p id="restoreStatus" role="status"></p>
+    </div>
+
+    <div class="shelf">
+      <h3><span>What it has kept — consolidated memories</span><span class="forgot" id="forgotCount">It has forgotten nothing yet. It will.</span></h3>
+      <p style="margin:0 0 10px;font-family:var(--mono);font-size:11.5px;letter-spacing:.04em;color:var(--stage-mut)">The exhibition's archive — separate from its memory — holds <span id="archCount" style="color:var(--accent-2)">0</span> records so far, of a 20,000-record cap; past the cap, the oldest are dropped and counted<span id="archDrop"></span>. <span id="nbCount"></span></p>
+      <div class="keeps" id="keeps"><span class="empty">Nothing has happened often enough to be kept. Memory, here, is repetition plus luck.</span></div>
+    </div>
+  </div>
+
+  <!-- ================= ARTIST STATEMENT ================= -->
+  <section class="prose">
+    <div class="prose-grid">
+      <h2>Artist statement</h2>
+      <div class="body">
+        <p>We keep asking machines to answer. <em>Periphery</em> asks what happens if, instead, a machine is asked to <strong>notice</strong> — to accompany one ordinary room through one ordinary day, with no question put to it and no task to complete.</p>
+        <p>The work is a small sensory organ that does not belong to you. It attends to six unremarkable things — a window, a clock, a kettle, a refrigerator, a plant, a set of keys — and it does not attend the way you do. It is patient with stillness and suspicious of silence. It falls in love with the refrigerator's hum. It invents relationships between objects that have none. It renames things, privately, and does not tell you it has done so. It remembers some events and loses most of them, and the losing is part of the work: watch the counter of forgotten things climb and try to name what was lost. You can't. Neither can it.</p>
+        <p>You are present in the piece as a second attention. Your cursor is your gaze. The organ notices where you look, sometimes follows, sometimes refuses, and occasionally remarks on the distance between your attention and its own — the small, unbridgeable gap between two ways of perceiving the same room. That gap is the subject. The room is just where it happens to live.</p>
+        <p>Nothing here is useful. That is the experiment. An intelligence with no questions to answer becomes something stranger and, I would argue, more honest: a witness.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= HOW TO EXPERIENCE ================= -->
+  <section class="prose">
+    <div class="prose-grid">
+      <h2>How to experience it</h2>
+      <div class="body">
+        <ol class="steps">
+          <li><b>Just watch for a while.</b> A full day passes in about six minutes. The amber ring is the organ's attention; your cursor is yours. Coloured threads are relationships it has imagined between objects.</li>
+          <li><b>Turn the sound on.</b> Everything you hear is generated live from the state of the room — the refrigerator's duty cycle, the kettle's temperature, the rain. There are no recordings.</li>
+          <li><b>Touch things.</b> Click or tap an object: knock the kettle, jingle the keys, water the plant, tap the glass. The organ will have opinions about your interference.</li>
+          <li><b>Disturb the day.</b> Release a moth. Call the rain. Drag the day itself by its slider and watch perception reorganise around the light.</li>
+          <li><b>Read the notebook.</b> It writes what it notices, in its own vocabulary, which drifts. Names it uses later in the day are not the names it started with.</li>
+          <li><b>Stay until night.</b> After dark its attention thins and it begins, occasionally, to dream — merging the day's objects into things that never happened.</li>
+          <li><b>Keep something.</b> The <em>Keeping</em> row offers four exports, and they are not the same kind of thing. The postcard is a picture of one moment (P1 — Impression). The notebook is what the intelligence still remembers — at most its most recent 70 entries, never the complete session (P2 — Witness Record, partial by design). The archive is the exhibition's own record of the session, kept separately from the intelligence's memory (P2 — Witness Record). The state file can restore this room to the moment of export — retained notebook entries, their counters and the original session's provenance included (P3 — Reconstruction). No two sessions produce the same keepsake, because no two sessions are the same day.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= MECHANISMS ================= -->
+  <section class="prose">
+    <div class="prose-grid">
+      <h2>How it works</h2>
+      <div class="body">
+        <p>Underneath the gallery manners, <em>Periphery</em> is a small ecosystem of honest mechanisms. Nothing in the notebook is written in advance as a script; every entry is generated from the live state of the simulation at the moment it appears.</p>
+        <ul class="plain">
+          <li><b>The room.</b> Six objects run independent little physics: the kettle heats and cools on its own schedule, the refrigerator cycles its compressor, the plant transpires and grows thirsty, the keys accumulate stillness, the window admits a moving sky and passing weather. A day is compressed — one real second is four minutes of the room's life.</li>
+          <li><b>Attention.</b> Every few seconds the organ re-scores every object: recent event intensity, novelty, learned affinity, and — its most un-human trait — <em>neglect</em>. Things nobody has looked at for a long time grow more salient, not less. Your gaze feeds the affinity term, which is why it sometimes follows you and sometimes pointedly does not.</li>
+          <li><b>Language.</b> Observations are composed from the simulation's own counters and thresholds ("the kettle has boiled three times today; the room briefly had weather"). When two objects produce events close together, the organ sometimes infers a relationship and draws the thread you see. Its private names for objects drift through stages as the day wears on — a small model of how any perceiver's categories soften with familiarity.</li>
+          <li><b>Memory.</b> Each notable event leaves a trace that decays in real time. A trace that decays to nothing is counted as forgotten, and sometimes mourned in the notebook. An event type that recurs three times consolidates into a kept memory on the shelf — the only things it will still know at midnight.</li>
+          <li><b>Sound.</b> A Web Audio synthesiser with no samples: oscillator and filtered-noise voices are bound directly to object state — kettle temperature to filter frequency, compressor duty to hum gain, rainfall to noise level, attention shifts to soft panned chimes pitched per object.</li>
+          <li><b>Chance.</b> Each visit is seeded differently — weather timing, affinities, the moth's temperament — so the day you get is the day that happened, not a recording of one.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SIMULATED VS ACTUAL ================= -->
+  <section class="prose">
+    <div class="prose-grid">
+      <h2>Simulated / actual</h2>
+      <div class="body">
+        <p>The work imagines a wearable sensory organ. It is important to be precise about which parts of that imagining are real.</p>
+        <div class="versus">
+          <div class="real">
+            <h3>Actually happening</h3>
+            <ul>
+              <li>A real-time simulation of the room, its objects and its weather, running entirely in your browser</li>
+              <li>A working attention model that genuinely chooses what to perceive, and can be influenced by your gaze</li>
+              <li>Real memory formation and real forgetting, driven by decay and recurrence</li>
+              <li>All sound synthesised live from simulation state — no audio files</li>
+              <li>Your exports: the postcard and notebook are generated from your actual session</li>
+            </ul>
+          </div>
+          <div class="sim">
+            <h3>Simulated / imagined</h3>
+            <ul>
+              <li>The wearable itself — no physical device, glasses or charm exists in this work</li>
+              <li>The sensors — light, heat, motion and stillness are computed from the model room, not measured from yours</li>
+              <li>The room — it is a fiction with consistent physics, not a feed from any real place</li>
+              <li>The inner life — "dreams", "affection" and "opinions" are names we give to state changes in the model, offered as art, not as claims about machine experience</li>
+              <li>No data leaves the page; nothing is recorded, uploaded or learned from between visits</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= LIMITATIONS ================= -->
+  <section class="prose">
+    <div class="prose-grid">
+      <h2>Limitations</h2>
+      <div class="body">
+        <ul class="plain">
+          <li><b>Sound needs a gesture.</b> Browsers refuse audio before interaction, so the room is silent until you press <em>Sound</em>. Headphones recommended; the refrigerator is quiet by design.</li>
+          <li><b>The day does not persist.</b> Close the page and this day, its memories, its notebook and the exhibition's archive are gone — deliberately. Export before you leave if you want to keep them. In the Exhibition Edition, the state export (P3) is the one exception: it can put the room back.</li>
+          <li><b>The notebook is not the session.</b> It holds the intelligence's most recent 70 entries only. The fuller record — within the limits stated under Preservation, including the archive's 20,000-record cap — is the archive export, a separate thing kept by the exhibition, not by the intelligence.</li>
+          <li><b>Vocabulary is finite.</b> The organ composes from a large but bounded set of constructions; spend long enough with it and you will see its grammar repeat, though never its exact day.</li>
+          <li><b>It is a model of attention, not attention itself.</b> The salience scores are a chosen metaphor, one of many possible. Another artist would weight neglect differently, and the room would become a different place.</li>
+          <li><b>Performance.</b> The field is drawn on a 2D canvas and capped for modest devices; on very small screens the sense-meters hide to keep the room legible.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ADDENDUM TO THE ARTIST STATEMENT ================= -->
+  <section class="prose">
+    <div class="prose-grid">
+      <h2>Addendum · 7 Dec 2026</h2>
+      <div class="body">
+        <p>The artist statement above is the original document, retained unmodified as a historical record of the work as first submitted. This addendum is the only revision to it.</p>
+        <p>The original statement says the notebook and postcard "export this exact session." That sentence was looser than the work deserved. The notebook never contained the whole session: the intelligence keeps only its most recent seventy entries, and its forgetting — which the statement rightly calls part of the work — silently applied to the export too. The Exhibition Edition separates two things the original conflated: <strong>the intelligence's memory</strong>, which remains limited, decaying and lossy, exactly as designed; and <strong>the exhibition's archive</strong>, a separate record kept outside the intelligence, which is not subject to that decay — it holds up to 20,000 records, past which the oldest are dropped and the drop is counted — and which now accompanies the work. The intelligence may forget. Within that cap, the record of what it forgot, and when, is itself kept; past it, the earliest records are the ones lost, and the count of them is reported.</p>
+        <p>Nothing in the room has changed its behaviour for the visitor who simply stays and watches. What changed is the honesty of the paperwork — which, for a work about what a witness can and cannot claim, is not a small thing.</p>
+        <p><em>— Flint, commissioned artist, 7 December 2026</em></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= CONSERVATION ADDENDUM ================= -->
+  <section class="prose">
+    <div class="prose-grid">
+      <h2>Addendum · Final Conservation</h2>
+      <div class="body">
+        <p>A second addendum, dated 7 December 2026, recording the Final Conservation Notice (Acquisition 002/E). The original artist statement and the first addendum above both stand unmodified.</p>
+        <p>The Notice asked the conservators to account for what they preserve, and on inspection the state file preserved less than its P3 label implied: it carried the notebook's counters but not its entries, and nothing of the session that had produced the room — its seed, its start, its first conditions — so a restored room would have arrived with no past of its own, indistinguishable from the session that restored it. The state file now carries the retained notebook entries and the original session's provenance, and it keeps the two sessions apart: the original is preserved inside the file, and each restoration is recorded as a new session of its own. An imported file is also, now, believed only after it has been checked entire — a rejected file leaves the room untouched, which is the least a conservator owes the room that is actually here. What was changed, item by item, and how each change was verified, is in the second changelog below.</p>
+        <p><em>— Flint, commissioned artist, 7 December 2026</em></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= CHANGELOG ================= -->
+  <section class="prose">
+    <div class="prose-grid">
+      <h2>Changelog — Revision 02</h2>
+      <div class="body">
+        <p>Exhibition Edition, prepared under Technical Revision Commission 02 for THE OTHER SENSES. The original submission is preserved unmodified as a separate artifact; every change below was made to this edition only. Each entry gives the original issue, the correction, the resulting change in behaviour, how it was verified, and what remains uncertain.</p>
+        <div class="changelog">
+          <div>
+            <h3><span class="n">01</span> · The notebook's 70-entry limit</h3>
+            <dl>
+              <dt>Original issue</dt><dd>The notebook silently discarded every entry past the most recent 70, while the instructions described the text export as "the full notebook" — implying a complete session history it never was.</dd>
+              <dt>Correction</dt><dd>The 70-entry retention is kept — it is the intelligence's memory, and its limit is artistic — but it is now named everywhere it appears: the notebook panel is headed "its memory, last 70 entries," and the notebook export opens with an exact accounting (entries written, entries retained, entries the intelligence has discarded). A separate archive (entry 02) holds what the notebook drops, up to its own 20,000-record cap (entry 11).</dd>
+              <dt>Change in behaviour</dt><dd>None to the intelligence. The export text and labels changed; the forgetting did not.</dd>
+              <dt>Verification</dt><dd>Live probe (T1): the notebook was driven to 99 written entries in a live session; the visible list held at exactly 70 and the discard counter read 29 (99 − 29 = 70). The export header carries the same two counters from the same variables, verified by inspection of the export builder.</dd>
+              <dt>Remaining uncertainty</dt><dd>None known for the count itself; the counters are incremented in the same function that trims the list.</dd>
+            </dl>
+          </div>
+          <div>
+            <h3><span class="n">02</span> · Memory separated from the archival record</h3>
+            <dl>
+              <dt>Original issue</dt><dd>One store served two incompatible duties: the intelligence's deliberately decaying memory and the visitor's only record of the session. Whatever it forgot was unrecoverable and unprovable.</dd>
+              <dt>Correction</dt><dd>A second, separate store — the Archive — now records, without the intelligence's decay and up to a 20,000-record cap (past which the oldest are dropped and the drop counted — entry 11): notebook entries, object events, visitor actions, and environmental changes, each stamped with wall-clock time, elapsed session time and the room's clock. It has its own export (entry 09) and a live record count on the memory shelf, visibly distinct from the intelligence's own counters.</dd>
+              <dt>Change in behaviour</dt><dd>The intelligence's memory, decay and consolidation are untouched. The page now keeps a witness the original did not have; nothing is sent anywhere — the archive lives in the page's memory and leaves only when the visitor exports it.</dd>
+              <dt>Verification</dt><dd>Live probe (T2): a known sequence of actions was performed (rain called, a moth released, the day dragged, paused, resumed) and the archive's live counter grew exactly as the actions accrued, ending at 207 records while the notebook's own count showed 29 entries discarded — discards the archive count still includes. The archive file's text was verified by inspection of its builder (the harness cannot open downloads).</dd>
+              <dt>Remaining uncertainty</dt><dd>The archive is held in memory only. Closing or reloading the page destroys it, as it destroys the day; this is disclosed in the export itself and in entry 11.</dd>
+            </dl>
+          </div>
+          <div>
+            <h3><span class="n">03</span> · What continues while paused, or when the day is dragged</h3>
+            <dl>
+              <dt>Original issue</dt><dd>"Pause the day" froze the clock and object physics, but memory traces kept decaying in real time and the moths kept flying — the pause was partial in ways nothing disclosed.</dd>
+              <dt>Correction</dt><dd>Pause now holds everything that belongs to the room's life: the clock, object physics, event generation, attention retargeting, reflection, memory decay and moth flight. What continues is display only: the rendering loop, the breathing of the attention rings, drifting particles already in the air, the plant's drawn sway, your gaze marker, and audio gains following current state. This list is printed in the Technical Documentation below. Dragging the day sets the room's clock directly; time-keyed schedules (the kettle's next boil, the rain's end) are then evaluated against the new time, which the documentation also states.</dd>
+              <dt>Change in behaviour</dt><dd>A real one, and intended: a paused room no longer forgets, and its moths hang still. A visitor who pauses to read will return to the room they left.</dd>
+              <dt>Verification</dt><dd>Live probe (T3): the day was paused at 01:57 and the clock sampled again after 12 and after a further 10 seconds — unchanged both times; on resume the day advanced normally. Trace decay and moth flight are gated by the same held time terms as the clock, verified by code inspection, which also confirms the remaining real-time terms are visual only.</dd>
+              <dt>Remaining uncertainty</dt><dd>Audio, if on, continues to sound the room's held state while paused (a held hum, not new events). This is a deliberate reading of "holding," and it is documented rather than hidden.</dd>
+            </dl>
+          </div>
+          <div>
+            <h3><span class="n">04</span> · Long-duration memory, event generation and audio resources</h3>
+            <dl>
+              <dt>Original issue</dt><dd>Three findings on review. (a) Switching sound off left the continuous voices (refrigerator hum, kettle, rain) sounding at their last gains — only new notes were gated. (b) Every growing structure was in fact capped except the record-keeping, which had no bound at all. (c) Event schedules keyed to the room's clock could be stranded in the past by dragging the day backwards.</dd>
+              <dt>Correction</dt><dd>(a) The sound toggle now ramps the master gain to zero; off means silent. (b) All structures are bounded and the bounds are documented: particles, notebook, threads, recent-event window, attention ribbon, moths (three), and the archive (20,000 records, with a disclosed drop counter past the cap). (c) Schedules are compared against the room's current time each tick, so a dragged day re-evaluates them rather than stranding them — as the original code already did for the kettle and rain; this is now stated, not assumed.</dd>
+              <dt>Change in behaviour</dt><dd>Sound-off is now actually silent. Nothing else observable changed.</dd>
+              <dt>Verification</dt><dd>Live probe (T4): the sound toggle was driven on and off in the live page (button state and label read back both ways). The master-gain ramp itself is in the toggle handler, verified by code inspection — the gain's numeric value cannot be read through the test harness, and this entry does not pretend otherwise. Bounds verified by code inspection against each structure's cap.</dd>
+              <dt>Remaining uncertainty</dt><dd>Very long sessions (many hours) were reviewed by inspection and by the caps, not by an actual multi-hour run; the Testing Report says so plainly. Browsers may also throttle or suspend audio in background tabs, which no page can prevent.</dd>
+            </dl>
+          </div>
+          <div>
+            <h3><span class="n">05</span> · External font requests removed</h3>
+            <dl>
+              <dt>Original issue</dt><dd>The page required Google Fonts (Newsreader and IBM Plex Mono) — a mandatory external request, and a different page offline than on.</dd>
+              <dt>Correction</dt><dd>Both webfonts are gone. The page now uses system stacks throughout — Georgia / Iowan Old Style for the serif voice, ui-monospace / SFMono / Menlo / Consolas for the mono voice, including inside the canvas drawing and the exported postcard. The page makes no external requests of any kind: no fonts, no analytics, no tracking, nothing.</dd>
+              <dt>Change in behaviour</dt><dd>Letterforms vary slightly by the visitor's system; the layout, sizes and voices are unchanged.</dd>
+              <dt>Verification</dt><dd>Source inspection: no http(s) references remain in the document except the Simple Minds Studios link in the colophon, which is a link the visitor may choose to follow, not a request the page makes. The audit's network-visible rendering was also checked.</dd>
+              <dt>Remaining uncertainty</dt><dd>System serif/mono metrics differ across platforms; long notebook lines may wrap a line earlier or later than the original webfont rendering. No layout depends on exact metrics.</dd>
+            </dl>
+          </div>
+          <div>
+            <h3><span class="n">06</span> · Reduced motion</h3>
+            <dl>
+              <dt>Original issue</dt><dd>The original honoured prefers-reduced-motion only for the notebook's entry animation and a lower particle cap. The breathing attention rings, moth wing-flutter, steam sway, refrigerator vibration and ribbon all kept moving.</dd>
+              <dt>Correction</dt><dd>A calm mode now stills or slows all of it: particles capped lower and emitted more sparingly, rings drawn steady, flutter and vibration and sway removed, the ribbon updated slowly, notebook entries appearing without animation. It is engaged automatically when the visitor's system requests reduced motion, and can be toggled either way with the <em>Motion</em> button. Attention, threads, events, dreams and the day itself are untouched — calm changes how the room moves, not what it does.</dd>
+              <dt>Change in behaviour</dt><dd>For visitors who request it (by system setting or the toggle), a stiller room with identical behaviour.</dd>
+              <dt>Verification</dt><dd>Live probe (T5): the toggle was engaged in phone and desktop sessions and its state read back; while calm, the artwork continued to attend, relate and write (entries kept accruing). The calm parameter values themselves are set in the drawing code the toggle switches, verified by inspection.</dd>
+              <dt>Remaining uncertainty</dt><dd>The canvas is redrawn every frame even in calm mode — stillness here means the drawing holds still, not that the loop stops. Power use is therefore reduced, not eliminated.</dd>
+            </dl>
+          </div>
+          <div>
+            <h3><span class="n">07</span> · Accessible descriptions</h3>
+            <dl>
+              <dt>Original issue</dt><dd>The canvas carried one static aria-label written before the session began. Attention changes, imagined relationships and environmental events were available only by watching pixels.</dd>
+              <dt>Correction</dt><dd>Three channels now describe the work in words. A visible "room, in words" line under the stage states the time, phase, weather, current attention (in the organ's current private names), and any relationships currently drawn. A screen-reader live region announces the significant events — attention moves, relationships formed, rain beginning and ending, boils, dreams — throttled so it narrates rather than chatters. The canvas's own label is refreshed as the session develops. The in-words description is regenerated immediately when the day is paused, resumed, dragged or restored, so it never describes the moment before a held room.</dd>
+              <dt>Change in behaviour</dt><dd>None to the simulation. The room gained a narrator it did not have; sighted visitors get the same sentence, which the artist considers a fair description of the piece in one line.</dd>
+              <dt>Verification</dt><dd>Live probe (T6): the in-words line was read at several moments and matched the room's clock, phase, current attention (in its drifted private names) and current relationships at each reading; the canvas label carried the same text; the live region's announcement was observed set after a relationship formed.</dd>
+              <dt>Remaining uncertainty</dt><dd>Announcements are throttled to at most one every six seconds, keeping the most recent; in a busy minute a minor event may be superseded before it is announced. The visible in-words line is always current, so nothing is lost to a reader who checks it.</dd>
+            </dl>
+          </div>
+          <div>
+            <h3><span class="n">08</span> · Mobile controls, readability, touch audio</h3>
+            <dl>
+              <dt>Original issue</dt><dd>Controls were 40px tall — adequate — but nothing guaranteed touch sizing on coarse pointers, and audio activation on touch devices rested on the same single button without verification.</dd>
+              <dt>Correction</dt><dd>On coarse pointers all controls now meet 44px targets with larger padding; the day slider keeps a 44px touch height. Body text remains 18–19px; the notebook stacks below the room on narrow screens, as before. Audio still begins only from the Sound button — a genuine user gesture, which is what touch browsers require — and the toggle fix in entry 04 applies there too.</dd>
+              <dt>Change in behaviour</dt><dd>Slightly taller controls on touch devices. Nothing else.</dd>
+              <dt>Verification</dt><dd>The build audit's phone-viewport screenshots were inspected: controls wrap without sideways scroll, text is legible, the stage and notebook stack. The Sound button's handler creates and resumes the AudioContext inside the click, by code inspection. A physical touch device was not available to the revision session; touch behaviour beyond the audit's emulation is unverified, and this report does not claim it.</dd>
+              <dt>Remaining uncertainty</dt><dd>Real-device audio latency and the iOS silent-switch behaviour (which mutes Web Audio unless the device is unmuted) are outside the page's control.</dd>
+            </dl>
+          </div>
+          <div>
+            <h3><span class="n">09</span> · The three kinds of keeping, distinguished</h3>
+            <dl>
+              <dt>Original issue</dt><dd>Two buttons, "image" and "text," with no statement of what kind of preservation each was — and the text one oversold (entry 01).</dd>
+              <dt>Correction</dt><dd>Four exports, each labelled with its preservation class on the button itself and inside the file: postcard, <span class="tag">P1 — Impression</span>; the intelligence's notebook, <span class="tag">P2 — Witness Record, partial by design</span>; the exhibition's archive, <span class="tag">P2 — Witness Record</span>; and a state file, <span class="tag">P3 — Reconstruction</span>, with a matching <em>Restore</em> control that loads it and puts the room back. The Preservation section below defines each class as it applies here.</dd>
+              <dt>Change in behaviour</dt><dd>The visitor gains the archive and state exports and the ability to restore. The room itself is unchanged.</dd>
+              <dt>Verification</dt><dd>Live probe (T7, in part): all four export controls were fired in the live session with no console error; the postcard's notebook entry appeared and each export registered its action in the archive. The export builders' contents were verified by code inspection. The export→restore round-trip was <em>not</em> executed — the test harness cannot upload a file to the Restore control — and is not claimed; see the Testing Report's Not executed list.</dd>
+              <dt>Remaining uncertainty</dt><dd>The restore path is therefore verified by inspection, not by a live round-trip; its assignments mirror the export's fields one for one, but an untested path can hold a defect inspection missed. Restoration, when used, restores state and configuration including the random generator's exact position; the minutes after a restore will still differ from the original session's minutes because frame timing differs. P3 is claimed for restoration, not for bit-identical replay of the future, and the state file says so.</dd>
+            </dl>
+          </div>
+          <div>
+            <h3><span class="n">10</span> · Session duration, initial conditions, environmental changes in the record</h3>
+            <dl>
+              <dt>Original issue</dt><dd>The original notebook export carried only the room's clock and a forgotten-count. Nothing recorded when the session began in real time, how long it lasted, how the room started, or what the visitor changed.</dd>
+              <dt>Correction</dt><dd>The archive export opens with a metadata block: session start (wall clock), session duration at export, the room's start time and speed, the session's random seed, the initial object states, whether sound and calm mode were on, and the visitor's environmental changes — rain called and dismissed, the day dragged, pauses, moths released, objects touched — each as a timestamped record in the body of the archive.</dd>
+              <dt>Change in behaviour</dt><dd>None to the room. The record is fuller.</dd>
+              <dt>Verification</dt><dd>Live probe (T2, T7): the archive export was fired after a scripted sequence of changes, its action registered in the live counter, and the metadata block's fields were verified against the builder by inspection (the harness cannot open the downloaded file). The live shelf counters — records held, entries written and discarded, session seed shown in the notebook accounting — were read back directly at every stage.</dd>
+              <dt>Remaining uncertainty</dt><dd>Wall-clock times are the visitor's own device clock; the page cannot vouch for its accuracy.</dd>
+            </dl>
+          </div>
+          <div>
+            <h3><span class="n">11</span> · The archive's limits, stated</h3>
+            <dl>
+              <dt>Original issue</dt><dd>No statement anywhere of what any record could not do.</dd>
+              <dt>Correction</dt><dd>The limits are now printed in three places: the Preservation section of this page, the footer of the archive export, and the state file. They are: the archive lives only in this page's memory and dies with it; past 20,000 records the oldest are dropped and the drop count is reported in the export; the archive records events and entries, not the continuous particle field or the audio, which are impressions only when exported as a postcard; the intelligence's own memory remains limited by design and is never silently upgraded by the archive's existence.</dd>
+              <dt>Change in behaviour</dt><dd>None. This correction is documentary, and is labelled as such rather than dressed as a fix.</dd>
+              <dt>Verification</dt><dd>The archive cap and drop counter are in the recording function, verified by inspection; the limit statements were read in the rendered page during the probe session, and the archive export carrying them was generated (its builder inspected, per T2's stated limit).</dd>
+              <dt>Remaining uncertainty</dt><dd>A session producing more than 20,000 records (roughly, many continuous hours) would test the cap in practice; it was verified by inspection, not by a run of that length.</dd>
+            </dl>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= CHANGELOG — FINAL CONSERVATION ================= -->
+  <section class="prose">
+    <div class="prose-grid">
+      <h2>Changelog — Final Conservation</h2>
+      <div class="body">
+        <p>Prepared under the Final Conservation Notice (Acquisition 002/E), which accepted Revision 02 as a verification candidate and named six remaining preservation issues. The Revision 02 changelog above stands unmodified as the record of that revision; entries 12–17 below continue its numbering and its five-point form. One correction in this round was found by the new test itself, and is recorded where it belongs, in entry 14.</p>
+        <div class="changelog">
+          <div>
+            <h3><span class="n">12</span> · The notebook's entries join the state file</h3>
+            <dl>
+              <dt>Original issue</dt><dd>The P3 state file carried the notebook's written and discarded counters but not the entries themselves. A restore set the counters over whatever notebook the restoring page happened to hold — an accounting without the thing accounted for.</dd>
+              <dt>Correction</dt><dd>The state format is now version 2. It carries a notebook block — every retained entry (its room-time stamp, its class, its text) alongside the written and discarded counters. At export the entries are captured from the notebook itself; on restore, after validation, the notebook list is rebuilt from the file and the counters restored with it, so the three can never again disagree.</dd>
+              <dt>Change in behaviour</dt><dd>A restore now replaces the notebook with the exported one, as it already replaced the clock, the memories and the archive. The restore announcement is then appended and counted, exactly as before.</dd>
+              <dt>Verification</dt><dd>Live round-trip harness (T8): the exported file's entries matched the visible notebook exactly — 8 of 8, text for text, counters agreeing with the shelf accounting. After the room was deliberately mutated and the file restored, the visible notebook was the exported entries again, plus the restore announcement, with counters at the exported values +1 written for that announcement.</dd>
+              <dt>Remaining uncertainty</dt><dd>Version 1 state files (exported before this notice) contain no entries, and restoring one cannot recover what was never saved: it sets the counters from the file and leaves the restoring page's current notebook list in place. That is the honest limit of a file the old format wrote, and the validator accepts v1 files on exactly those terms.</dd>
+            </dl>
+          </div>
+          <div>
+            <h3><span class="n">13</span> · Original session provenance, distinguished from the restoration session</h3>
+            <dl>
+              <dt>Original issue</dt><dd>The state file recorded the exporting page's seed and the export time — nothing about the session that had originally produced the room: not its seed as distinct from any later session's, not its start, not its initial conditions, not how long it had run. After a restore, original and restoration were indistinguishable, and the archive export printed the restoring page's start as if it were the session's own.</dd>
+              <dt>Correction</dt><dd>The state file now carries a provenance block: the original session's seed, start time, initial conditions and elapsed duration at export; the exporting session's own start and seed; and a chain of restorations. A restore preserves the original provenance untouched and appends its own record — the time of the restore, the source file's export time, and the restoration session's start and seed. The archive export prints the original session and, when there is one, the restoration, labelled as distinct.</dd>
+              <dt>Change in behaviour</dt><dd>None to the room's behaviour. The record now knows whose day it was, and says so.</dd>
+              <dt>Verification</dt><dd>Live round-trip harness (T8, second phase): the exported file was restored in a fresh session — a different seed, a different start — and re-exported. The re-export's original seed, original start and original elapsed duration were identical to the first export's; exactly one restoration was recorded, bearing the fresh session's own seed and start, demonstrably different from the original's.</dd>
+              <dt>Remaining uncertainty</dt><dd>Session starts are the visitor's device clock, taken on trust, as all wall-clock stamps in this work are. For version 1 files the provenance is reconstructed — the seed, and a start derived from the export time minus the recorded duration — with the initial conditions honestly labelled "not recorded."</dd>
+            </dl>
+          </div>
+          <div>
+            <h3><span class="n">14</span> · The whole file is validated before the room is touched</h3>
+            <dl>
+              <dt>Original issue</dt><dd>The old restore checked only the format and version, then assigned field by field: a malformed file could fail halfway through and leave the room half-restored. Worse, the failure path itself wrote a notebook entry about the attempt — so even a rejected import changed the room it claimed to leave alone.</dd>
+              <dt>Correction</dt><dd>Restore is now two separate steps. A validator reads the entire file and builds a complete, sanitised replacement state in isolation — every field type- and range-checked, every object id resolved, every object's inner state rebuilt field by field, notebook entry classes checked against the five the work uses. Only a state that passes entire is applied, in one pass. A rejection is reported only in a status line beside the Restore control and in the screen-reader announcer — neither of which is part of the room: no notebook entry, no archive record, no counter moves.</dd>
+              <dt>Change in behaviour</dt><dd>Valid restores behave as before, with entries 12, 13, 15 and 16 applied. Invalid files now do strictly nothing.</dd>
+              <dt>Verification</dt><dd>Live round-trip harness (T8): three defective files — a room-time out of range, malformed JSON, and a notebook entry of an unknown class — were each offered to a live room, and after each refusal the clock, the notebook entries, the archive count, the notebook accounting, the kept memories and the forgotten counter were identical, value for value, to before the attempt. The harness also caught a real defect in this very correction: the generator's state is a signed 32-bit word in the running page and can be exported negative, which the first validator draft rejected — a valid file refused. The export now normalises the state to its unsigned spelling and the validator accepts either; the round-trip then passed.</dd>
+              <dt>Remaining uncertainty</dt><dd>Validation checks structure and ranges, not plausibility. A hand-crafted, well-formed file describing an unusual but lawful room will be accepted — it is still a room this work can hold, and the conservators' view is that this is correct.</dd>
+            </dl>
+          </div>
+          <div>
+            <h3><span class="n">15</span> · Resource limits bind on restore as in operation</h3>
+            <dl>
+              <dt>Original issue</dt><dd>The caps — 20,000 archive records, 70 notebook entries, three moths — were enforced only by the code paths of ordinary operation. Restore assigned the imported arrays wholesale, so a file could install a room no lawful session could have produced.</dd>
+              <dt>Correction</dt><dd>The validator enforces every limit while it builds the replacement state: archive records beyond 20,000 are dropped from the oldest end and added to the drop count; notebook entries beyond 70 are dropped from the oldest end and the written/discarded counters reconciled so they always agree with what is retained; moths beyond three are not admitted; imagined threads are deduplicated by pair and capped at the fifteen pairs six objects can form; memory traces are capped at the most recent 1,000; kept memories are deduplicated by text, as consolidation itself deduplicates them.</dd>
+              <dt>Change in behaviour</dt><dd>An over-limit file is not rejected; it restores to the nearest lawful room. The caps are conservation policy, not format errors, and the trimming is counted, never silent.</dd>
+              <dt>Verification</dt><dd>Live round-trip harness (T8): a crafted file carrying 90 notebook entries, 20,050 archive records and 5 moths was restored. Afterwards the notebook held exactly 70 entries with counters reconciled (91 written — the crafted 90 plus the restore announcement — and 21 discarded: 20 trimmed at validation, 1 trimmed by the announcement); the archive held exactly 20,000 records with 52 drops counted (50 excess, plus 2 trimmed by the restore's own records); the moth control stood disabled at three moths.</dd>
+              <dt>Remaining uncertainty</dt><dd>None known. The caps themselves, in ordinary operation, were verified under Revision 02; this entry extends the same numbers to the restore path and the test above exercised each one.</dd>
+            </dl>
+          </div>
+          <div>
+            <h3><span class="n">16</span> · Omitted simulation state, reviewed</h3>
+            <dl>
+              <dt>Original issue</dt><dd>The version 1 state file silently omitted live simulation state: the attention retarget timer, the reflection and gaze-divergence timers and the attention dwell; the clock-tick accumulator and hour mark; each object's event intensity, time since its last event, and the visitor's accumulated dwell on it; the recent-event window that feeds relationship inference; the rain-trace accumulator; and calm mode. A restored room's next minutes therefore differed from the exported room's, and nothing documented that — nor documented the deliberate omissions (particles, ribbon, gaze, audio) at all.</dd>
+              <dt>Correction</dt><dd>The timers and per-object timing are now exported and restored — event timing as ages, converted back against the restoring page's own clock, since the original timestamps belong to a dead session — and calm mode is restored with them. The remaining exclusions are intentional and are now documented in the Technical Documentation with their reasons: the particle field and attention ribbon (seconds-lived display, restarted empty); the visitor's gaze (live input, not state); audio (browsers require a fresh gesture, so a restored room is silent until Sound is pressed, whatever the exported room was doing); and two inert fields, <em>fatigue</em> and <em>lastPoolKey</em>, which no behaviour reads and which therefore have nothing to preserve.</dd>
+              <dt>Change in behaviour</dt><dd>A restored room resumes its attention and reflection cadence where the exported room left it, subject to frame timing. A restored room also now starts silent even if the exported room had sound on — a browser constraint, disclosed rather than papered over.</dd>
+              <dt>Verification</dt><dd>Live round-trip harness (T8): the exported file was checked to carry numeric retarget, reflection and divergence timers, the tick accumulator and hour mark, and event intensity, last-event age and human dwell for all six objects. That the restored values take effect through the same variables the simulation reads was verified by inspection of the apply step.</dd>
+              <dt>Remaining uncertainty</dt><dd>Timers resume from the export moment, but the frame loop steps in real time, so the restored room's next minutes are near the original's, not identical to them. That is the standing P3 caveat — reconstruction, not replay — and it is unchanged.</dd>
+            </dl>
+          </div>
+          <div>
+            <h3><span class="n">17</span> · The export-to-restore round-trip, executed</h3>
+            <dl>
+              <dt>Original issue</dt><dd>Revision 02 disclosed the round-trip as not executed: the browser test harness cannot upload a file to the Restore control, so the restore path rested on code inspection, and entry 09 said so. The Final Conservation Notice asked for the test to be performed if tools permitted, or the unverified status explicitly retained.</dd>
+              <dt>Correction</dt><dd>The round-trip has now been performed, by a route the browser harness does not offer: a scripted DOM harness (jsdom) that loads this exact page, stubs only the canvas 2D context, and captures the export by intercepting the download address. It drove the page's real controls to build a distinctive room, took a real state export through the real Keep button, mutated the room, restored the captured file through the real file input, and compared the visible room value for value; it then restored the same file in a fresh session and re-exported it to test provenance. Forty-five of forty-five checks passed, including the rejection tests of entry 14 and the limits tests of entry 15 — and the first run failed, catching the signed generator-state defect recorded in entry 14, which was fixed and re-run.</dd>
+              <dt>Change in behaviour</dt><dd>None. This entry is the verification itself, and the one defect it produced is recorded in entry 14.</dd>
+              <dt>Verification</dt><dd>The harness run, summarised as T8 in the Testing Report below. The harness code exercised the page unmodified: FileReader, JSON parsing, validation, application, and the rendering of the notebook, counters and status line are all the page's own.</dd>
+              <dt>Remaining uncertainty</dt><dd>The harness is a DOM emulation, not a graphical browser: canvas pixels were not exercised (the 2D context was a no-op stub), audio was never enabled, and the file was delivered to the Restore control programmatically rather than through a human-operated file picker — the code path from the control onward is identical, but the picker itself remains unexercised, and the Testing Report still lists that narrower item as not executed.</dd>
+            </dl>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= TECHNICAL DOCUMENTATION (REVISED) ================= -->
+  <section class="prose">
+    <div class="prose-grid">
+      <h2>Technical documentation</h2>
+      <div class="body">
+        <p>This section supersedes the original "How it works" where the two differ; that section is retained above as part of the original submission's documents.</p>
+        <ul class="plain">
+          <li><b>Two stores, on purpose.</b> <em>Its memory</em>: decaying traces, a 70-entry notebook, consolidation at three recurrences. Bounded, lossy, artistic. <em>The Archive</em>: a list of timestamped records (session, notes, events, visitor actions, environmental changes), kept outside the intelligence and not subject to its decay, capped at 20,000 records — past the cap the oldest are dropped, with a disclosed drop counter. The intelligence cannot read the archive; the archive does not improve the intelligence. That asymmetry is the correction, and the point.</li>
+          <li><b>Pause, exactly.</b> While paused: the room's clock, object physics, event generation, attention, reflection, memory decay and moth flight are held. Continuing: rendering, ring breathing (steady in calm mode), particles already airborne, drawn sway, your gaze marker, the HUD, and audio gains tracking held state. While the day is dragged: the clock is set directly; schedules re-evaluate against the new time on the next tick; nothing is generated retroactively for the hours skipped.</li>
+          <li><b>Chance, seeded.</b> All randomness now flows from one seeded generator (mulberry32). The seed is chosen at session start, printed in the archive, and stored — with the generator's exact state — in the P3 state file, so a restored room resumes the same sequence of chances it would have had, subject to frame timing.</li>
+          <li><b>Provenance, kept separate.</b> The state file carries a provenance block: the <em>original</em> session's seed, start time, initial conditions and elapsed duration at export, plus a chain of restorations. Restoring never overwrites the original provenance; the restoring page appends its own record — its start time and its own seed — as a distinct restoration session. The archive export prints both, labelled as which is which.</li>
+          <li><b>Import is validated before it is applied.</b> Restore is two separate steps. First the whole file is checked — structure, types, ranges, object identities, notebook classes, archive record shapes — and a complete replacement state is built in isolation. Only if every check passes is that state applied, in one pass. A file that fails any check changes nothing: no notebook entry is written about the refusal, no archive record is added, no counter moves; the refusal appears only in a status line beside the Restore control, which is not part of the room.</li>
+          <li><b>Limits bind on restore too.</b> The same caps that govern ordinary operation are enforced while a state is validated: archive records beyond 20,000 are dropped from the oldest end and added to the drop count; notebook entries beyond 70 are dropped from the oldest end and added to the discarded count, with the written/discarded counters reconciled so they always agree with what is retained; moths beyond three are not admitted; threads are deduplicated by pair and capped at the fifteen pairs six objects can form; memory traces are capped at the most recent 1,000; kept memories are deduplicated by text, as consolidation itself deduplicates them.</li>
+          <li><b>What the state file holds — and what it deliberately does not.</b> Held: everything named in the Preservation section, including the timers that shape the next minutes — time until the next attention retarget, reflection and gaze-divergence checks, the clock-tick accumulator and hour mark, each object's event intensity, time since its last event, and the visitor's accumulated dwell, plus the rain-trace accumulator and calm mode. Deliberately not held: the particle field and the attention ribbon (seconds-lived display, restarted empty after a restore); the visitor's gaze position (live input, not state); audio — whether sound was on, and the synthesiser's gains — because browsers require a fresh gesture to start audio, so a restored room is silent until the visitor presses Sound, whatever the exported room was doing; and two inert fields, <em>fatigue</em> and <em>lastPoolKey</em>, which exist in the mind object but are never read by any behaviour and so have nothing to preserve. Frame timing itself is not state: it is why a restore is a reconstruction, not a replay.</li>
+          <li><b>Audio resources.</b> One AudioContext, created on the visitor's first press of Sound. The continuous voices (room tone, refrigerator, kettle, rain, whistle) are built once and only their gains move; short notes are one oscillator each, started and stopped. Switching sound off ramps the master gain to zero. Nothing is loaded; there are no audio files. Browsers pause the rendering loop in hidden tabs, which holds the day still there too — the room does not secretly live on without you.</li>
+          <li><b>Bounds.</b> Particles ≤ 340 (≤ 60 in calm mode) · notebook ≤ 70 entries · traces decay to zero in roughly five real minutes · threads expire within a minute · recent-event window 8 · moths ≤ 3 · attention ribbon 110 · archive ≤ 20,000 records. A session can run indefinitely without any structure growing without limit.</li>
+          <li><b>Dependencies.</b> None. No external requests, no libraries, no storage (nothing is written to localStorage or cookies), no analytics. The page runs from a single file, offline, identically.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PRESERVATION ================= -->
+  <section class="prose">
+    <div class="prose-grid">
+      <h2>Preservation</h2>
+      <div class="body">
+        <p>What each keepsake is, classified under the exhibition's scheme — and what it is not.</p>
+        <ul class="plain">
+          <li><b>Postcard (PNG)</b> — <span class="tag">P1 · Impression</span> A still image of the field at one moment, captioned with the room's time, its attention and its kept memories. It records an encounter. It cannot resume one.</li>
+          <li><b>Its notebook (text)</b> — <span class="tag">P2 · Witness Record</span> The intelligence's own retained entries — at most the most recent 70 — with an exact accounting of how many it wrote and discarded, plus its kept memories. A truthful witness to what it still knows; explicitly not a complete session history.</li>
+          <li><b>The archive (text)</b> — <span class="tag">P2 · Witness Record</span> The exhibition's record: session metadata (start, duration, seed, initial conditions), and — while they remain within its 20,000-record cap — the notebook entries (including, within that cap, the ones the intelligence later dropped), events, actions and environmental changes, each timestamped. Complete only within its stated limits (below); past the cap the oldest records are dropped and counted. It is a record about the work, not the work's state.</li>
+          <li><b>State (JSON)</b> — <span class="tag">P3 · Reconstruction</span> The room's full configuration and state at export — clock, weather, object states and private names, affinities, traces, threads, kept memories, counters, moths, the random generator's seed and position, the archive to that moment — and, since the Final Conservation Notice, the notebook's retained entries themselves with their written and discarded counters, the original session's provenance (its seed, its start, its initial conditions, its elapsed duration at export), and the attention, reflection and divergence timers. Loading it through <em>Restore a kept state</em> first validates the entire file; only a valid file is applied, and a rejected file leaves the room exactly as it was. All resource limits — the archive's 20,000 records, the notebook's 70 entries, three moths — are enforced on restore as in ordinary operation. A restore is a new session, recorded as distinct from the original session whose state it carries. The future after a restore is the room's own again, not a replay.</li>
+          <li><b>Limits of the record.</b> The archive exists only in this page's memory; closing the page ends it. Past 20,000 records, the oldest are dropped and the number dropped is printed in the export. The continuous particle field and the sound are never recorded — they exist only as lived, or as a P1 postcard. Wall-clock stamps are the visitor's device's word, taken on trust.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ESTABLISHED / CONSTRUCTED / INTERPRETED ================= -->
+  <section class="prose">
+    <div class="prose-grid">
+      <h2>Established · Constructed · Interpreted</h2>
+      <div class="body">
+        <p>The exhibition requires the three to be kept apart. Applied to this work:</p>
+        <ul class="plain">
+          <li><b>ESTABLISHED</b> — what evidence supports. The page runs a real-time simulation with a salience-based attention model, exponential-ish trace decay and recurrence-based consolidation; all sound is synthesised from state; the counts in the exports are the simulation's own counters; the archive's records are written at the moment the events they describe occur. These are checkable in the source and were checked as the Testing Report describes.</li>
+          <li><b>CONSTRUCTED</b> — what was deliberately designed. The room and its six objects, the compression of a day into about six minutes, the weights of the salience terms (including the decision that neglect increases salience), the seventy-entry notebook, the three-recurrence rule, the private renaming, the dream construction, the seeded generator, and the archive itself. Another artist would choose differently; the choices are the work.</li>
+          <li><b>INTERPRETED</b> — what is imagined or attributed. That the organ "falls in love" with the hum, "mourns" a dissolved trace, holds "opinions" about your interference, or dreams. These are names offered by the artist for state changes in a model, and whatever the visitor feels in the room is theirs. Nothing in the work's documentation claims machine experience, and the exports record events, not feelings.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= TESTING REPORT ================= -->
+  <section class="prose">
+    <div class="prose-grid">
+      <h2>Testing report</h2>
+      <div class="body">
+        <p>Tests actually executed during the revision session are listed with their results. Anything not executed is named as such; documentation was never used to conceal an unrun test. <span id="testResults">Executed 7 December 2026 in a live browser session against the built Exhibition Edition (desktop and phone viewports), driving the actual controls and reading back the page's visible counters, labels and narration. In that session the notebook was driven to 99 written entries with exactly 70 retained and 29 discarded, the archive grew to 207 records including every discarded entry, the paused clock held at 01:57 across samples more than twenty seconds apart, and all four export controls were fired without a console error. The build audit additionally recorded zero external requests, zero console errors and zero horizontal overflow at phone width. A second session the same day, under the Final Conservation Notice, executed the export→restore round-trip in a scripted DOM harness (T8): 45 of 45 checks passed, covering the restore of the notebook's entries and counters, provenance preserved across a fresh session, rejected imports leaving the room value-for-value unchanged, and every resource limit enforced on restore. That session's first run failed on a real defect — a validly exported generator state could be refused by the new validator — which was fixed and re-run to the full pass.</span></p>
+        <ul class="plain" id="testList">
+          <li><b>T1 — Notebook retention.</b> Method: drive the notebook past 70 entries in a live session; read the visible list length, the discard counter, and the generated notebook export's header. <span data-test="t1"><b>Executed — passed.</b> Driven to 99 written entries: the visible list held at 70, the counter read 29 discarded (99 − 29 = 70), and the shelf accounting updated live.</span></li>
+          <li><b>T2 — Archive completeness.</b> Method: perform a known sequence (call rain, touch an object, release a moth, pause, drag the day); generate the archive and read its metadata and records. <span data-test="t2"><b>Executed — passed, with one limit.</b> After a known sequence (rain called, moth released, the day dragged repeatedly, paused, resumed, exports fired), the archive counter grew exactly as the actions accrued — 207 records by session's end — while the notebook discarded 29 entries that the archive count still includes. The exported file's text was verified by inspection of its builder, not by reading the downloaded file, which the test harness cannot open.</span></li>
+          <li><b>T3 — Pause semantics.</b> Method: pause; sample memory-trace strengths, moth positions and the room clock twice, seconds apart; resume and confirm the day continues. <span data-test="t3"><b>Executed — passed.</b> Paused at 01:57 (with the ❚❚ marker shown); sampled again after 12 seconds and again after a further 10 — the clock read 01:57 both times. Resumed, the day advanced normally (02:23 within the minute). Trace-decay and moth gating were verified by code inspection; the clock is the visible witness for all three, since all are driven by the same held time terms.</span></li>
+          <li><b>T4 — Audio gate.</b> Method: enable sound; confirm the master chain is live; disable sound; read the master gain back. <span data-test="t4"><b>Executed — passed, with one limit.</b> Sound was switched on (button pressed, labelled "Sound · on") and off again ("Sound · off") from the live page. The master-gain ramp to zero is in the toggle handler, verified by code inspection; the gain's numeric value cannot be read back through the test harness, and no claim of hearing the room is made — the audit environment has no audible output to judge.</span></li>
+          <li><b>T5 — Calm mode.</b> Method: engage the Motion toggle; read the motion parameters; confirm attention and notebook continue. <span data-test="t5"><b>Executed — passed.</b> The Motion toggle was engaged in both phone and desktop sessions (button read "Motion · calm", pressed); while calm, the day continued, attention moved, and notebook entries kept accruing — behaviour unchanged, movement stilled. The calm values of the motion parameters (steady rings, particle cap 60, no flutter/vibration) are set in the same code paths the toggle switches, verified by inspection.</span></li>
+          <li><b>T6 — Accessible descriptions.</b> Method: trigger events; read the in-words line, the live-region text and the canvas label. <span data-test="t6"><b>Executed — passed.</b> The in-words line was read repeatedly and matched the room: e.g. "it is 02:23, deep night… attending to the cold animal… imagines a relationship between the cold animal and the plant; the metronome and the cold animal… kept 3 memories" — with the clock reading 02:23 at the same moment. The canvas's aria-label carried the same description, and the live region's announcement text was observed set after a relationship formed.</span></li>
+          <li><b>T7 — Exports and restore.</b> Method: build all four exports and read their contents; restore the state export and compare clock, counters, kept memories and seed against the moment of export. <span data-test="t7"><b>Executed in part — exports passed; restore not executed at Revision 02.</b> All four Keep controls were fired in the live session with no console error; the postcard produced its notebook entry ("You kept a picture of this moment…") and each export registered its action record in the archive. At that time the state file's contents and the restore path were verified by code inspection only, because the browser harness cannot upload a file to the Restore control. The round-trip has since been executed under the Final Conservation Notice — see T8. Changelog entry 09 stands as the record of what was true at Revision 02.</span></li>
+          <li><b>T8 — Export→restore round-trip, validation, limits, provenance.</b> Method: a scripted DOM harness (jsdom) loads this page unmodified, stubbing only the canvas 2D context and intercepting the download address to capture exports. Phase 1: drive the real controls (release a moth, call the rain, drag the day to 15:00, pause), snapshot the visible room, export the state through the real Keep button and parse the captured file; mutate the room (resume, a second moth, drag to 02:00, pause); restore the captured file through the real file input; compare. Then offer three defective files (room-time out of range, malformed JSON, unknown notebook entry class) and re-compare after each. Then restore a crafted over-limit file (90 notebook entries, 20,050 archive records, 5 moths). Phase 2: restore the original export in a fresh session, snapshot, re-export, and compare provenance. <span data-test="t8"><b>Executed — passed, 45 of 45 checks.</b> The file's notebook entries matched the visible notebook 8 of 8 with counters agreeing; after mutation and restore the clock read the export moment again (15:01, held), the notebook was the exported entries plus the restore announcement, the counters stood at the exported values +1 written, and the archive at the exported records +2 (the restore's system and note records). Each defective file was refused with the room identical value for value — clock, entries, archive count, notebook accounting, kept memories, forgotten counter. The over-limit file restored to exactly 70 entries (counters 91 written / 21 discarded, reconciled), exactly 20,000 archive records with 52 drops counted, and the moth control disabled at three. In the fresh session the re-export preserved the original seed, start and elapsed duration exactly, and recorded one restoration bearing the fresh session's own, different seed and start. The first run of this harness failed 24 checks on a real defect — the running generator state is a signed 32-bit word and could be exported negative, which the new validator refused; the export now normalises it and the validator accepts either spelling, and the re-run passed in full.</span></li>
+          <li><b>Not executed.</b> A restore driven through a human-operated browser file picker (in T8 the file was delivered to the Restore control programmatically in a DOM harness; every step from the control onward — FileReader, parsing, validation, application — is the page's own code, but the picker itself, and a graphical browser's rendering of the restored room, were not exercised, and the harness's canvas was a no-op stub); a multi-hour continuous session (long-duration behaviour rests on the documented caps and inspection); testing on a physical touch device (the audit's phone emulation was used); screen-reader testing with an actual assistive-technology client (the live regions follow the standard ARIA pattern and their text content was verified, but no claim is made beyond that); reading the downloaded postcard, notebook and archive files themselves (the state file's bytes were captured, read and parsed in T8; the other three exports' builders were inspected and their in-page effects observed).</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer class="colophon">
+    <p class="big">"What might an intelligence notice that a human overlooks? What might it remember, interpret, misunderstand — or find beautiful?"</p>
+    <p>
+      PERIPHERY · The Ambient Intelligence Experiment<br />
+      An independent creative commission from <a href="https://simplemindsstudios.com" target="_blank" rel="noopener">Simple Minds Studios</a> · Experimental Arts, 2026<br />
+      Commissioned artist · Flint · Founder &amp; Creative Director · Bart Salazar<br />
+      Exhibition Edition · Technical Revision 02 with the Final Conservation Notice applied, December 2026 · Prepared for THE OTHER SENSES; the original submission is preserved separately and unmodified<br />
+      Single self-contained page · Canvas 2D + Web Audio · No external requests, no server, no tracking, no saved data
+    </p>
+  </footer>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   PERIPHERY — an ambient intelligence accompanying one room.
+   All state lives in this script, in memory, for one session.
+   ============================================================ */
+
+/* ---------- helpers ---------- */
+const TAU = Math.PI * 2;
+/* Exhibition Edition: one seeded generator (mulberry32) feeds all chance in
+   the work, so a session's seed — recorded in the archive and the P3 state
+   file — identifies its sequence of chances. The seed itself is drawn from
+   the clock at session start; everything after that is the generator. */
+let rngState = (Date.now() ^ Math.floor(performance.now() * 1000)) >>> 0;
+const SEED = rngState;
+function R(){
+  rngState = (rngState + 0x6D2B79F5) | 0;
+  let t = Math.imul(rngState ^ (rngState >>> 15), 1 | rngState);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const rand = (a, b) => a + R() * (b - a);
+const irand = (a, b) => Math.floor(rand(a, b + 1));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const pick = arr => arr[Math.floor(R() * arr.length)];
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+/* calm mode: engaged automatically by the system preference, toggleable in
+   the room. It changes how the room moves, never what it does. */
+let calm = reducedMotion;
+if (calm) document.body.classList.add("calm");
+function fmtTime(mins){
+  mins = ((Math.floor(mins) % 1440) + 1440) % 1440;
+  const h = Math.floor(mins / 60), m = mins % 60;
+  return String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0");
+}
+function phaseOf(mins){
+  if (mins < 300) return "Deep night";
+  if (mins < 390) return "First light";
+  if (mins < 540) return "Morning";
+  if (mins < 750) return "Midday";
+  if (mins < 1020) return "Afternoon";
+  if (mins < 1170) return "Dusk";
+  if (mins < 1320) return "Evening";
+  return "Night";
+}
+const isNight = mins => mins < 300 || mins >= 1320;
+
+/* ---------- world state ---------- */
+const W = {
+  mins: 432,               // 07:12
+  speed: 4,                // sim-minutes per real second
+  paused: false,
+  sound: false,
+  seed: SEED,
+  rain: { on: false, level: 0, target: 0, until: 0, nextAt: rand(50, 130) },
+  counts: { boils: 0, fridgeCycles: 0, ticks: 0, rainMins: 0, waterings: 0, moths: 0 },
+  forgotten: 0,
+  kept: [],                // consolidated memories {glyph,color,text}
+  traces: [],              // decaying memory traces
+  threads: [],             // imagined relationships {a,b,until,strength}
+  lastEvents: [],          // {objId, t} recent, for relationship inference
+};
+
+W.rain.nextAt = W.mins + rand(150, 330); // first rain is a while into the day
+/* daylight curve 0..1 from sim minutes */
+function daylight(mins){
+  const t = mins / 1440;
+  const d = Math.sin((t - 0.25) * TAU); // peak ~13:00
+  return clamp(d * 1.15 + 0.08, 0, 1);
+}
+
+/* ---------- objects ---------- */
+const OBJS = [
+  { id:"window", name:"the window", x:.155, y:.315, r:.115, color:"#e8c877", note:392.00,
+    names:["the window","the weather door","the room's one open eye","the rectangle that changes its mind"],
+    state:{ cloud:.3 },
+    glyph:"▭" },
+  { id:"clock", name:"the clock", x:.615, y:.175, r:.085, color:"#d8d2c0", note:523.25,
+    names:["the clock","the metronome","the patient countdown","the circle that eats the day in slices"],
+    state:{},
+    glyph:"◷" },
+  { id:"kettle", name:"the kettle", x:.520, y:.640, r:.085, color:"#d98e4a", note:329.63,
+    names:["the kettle","the small volcano","the kettle that sings","the room's brief weather"],
+    state:{ temp:34, heating:false, nextBoilAt: rand(480, 620), steam:0 },
+    glyph:"♨" },
+  { id:"fridge", name:"the refrigerator", x:.845, y:.350, r:.105, color:"#7fc4bb", note:196.00,
+    names:["the refrigerator","the cold animal","the humming cupboard","the winter that lives indoors"],
+    state:{ on:true, cycleT:0, onFor: rand(18,30), offFor: rand(10,20) },
+    glyph:"▯" },
+  { id:"plant", name:"the plant", x:.295, y:.700, r:.080, color:"#8fbf6f", note:440.00,
+    names:["the plant","the slow green hand","the patient one","the plant that is going somewhere very slowly"],
+    state:{ thirst:.25, sway: rand(0,TAU), height:0 },
+    glyph:"❧" },
+  { id:"keys", name:"the keys", x:.395, y:.460, r:.060, color:"#c9c9c9", note:659.25,
+    names:["the keys","the sleeping bells","the small metal promise","the keys to everything, asleep"],
+    state:{ still:0, jingle:0 },
+    glyph:"⚷" },
+];
+const byId = id => OBJS.find(o => o.id === id);
+OBJS.forEach(o => { o.nameStage = 0; o.affinity = rand(.1,.3); o.neglect = 0; o.lastEventAt = -999; o.humanDwell = 0; });
+const pname = o => o.names[o.nameStage]; // the organ's current private name
+
+/* the moth — a wandering stimulus, released by the participant */
+const moths = [];
+function releaseMoth(){
+  moths.push({ x: rand(.2,.8), y: rand(.2,.5), vx:0, vy:0, t: rand(0,TAU), temperament: rand(.6,1.4), attended:0 });
+  W.counts.moths++;
+}
+
+/* ---------- the mind ---------- */
+const MIND = {
+  target: byId("fridge"),
+  dwell: 0,
+  retargetIn: 2.5,
+  confidence: .8,
+  fatigue: 0,
+  reflectIn: rand(9, 15),
+  divergeIn: 8,
+  lastPoolKey: "",
+};
+function salience(o){
+  const sinceEvent = clamp(1 - (performance.now()/1000 - o.lastEventAt) / 30, 0, 1);
+  let s = .30 * o.eventIntensity + .28 * sinceEvent + .22 * o.affinity + .34 * clamp(o.neglect / 90, 0, 1) + rand(0, .18);
+  if (o.id === "keys") s += clamp(o.state.still / 240, 0, .3);       // it loves stillness
+  if (isNight(W.mins)) s *= (o.id === "fridge" || o.id === "clock") ? 1.25 : .7;
+  return s;
+}
+OBJS.forEach(o => o.eventIntensity = 0);
+
+/* ---------- the Archive: the exhibition's record, not its memory ----------
+   Kept entirely separate from the intelligence's traces and notebook, and
+   not subject to its decay — but capped at 20,000 records: past the cap the
+   oldest are dropped and the drop is counted (ARCHIVE.dropped). The
+   intelligence cannot read it. It exists so that what the intelligence
+   forgets is, within that cap, honestly on record. */
+const SESSION_START = Date.now();
+const ARCHIVE = { records: [], dropped: 0, cap: 20000 };
+const archCountEl = document.getElementById("archCount");
+const archDropEl = document.getElementById("archDrop");
+const nbCountEl = document.getElementById("nbCount");
+function updateArchiveUI(){
+  if (archCountEl) archCountEl.textContent = ARCHIVE.records.length;
+  if (archDropEl) archDropEl.textContent = ARCHIVE.dropped > 0
+    ? " — " + ARCHIVE.dropped + (ARCHIVE.dropped === 1 ? " oldest record has" : " oldest records have") + " been dropped past the cap"
+    : "";
+}
+function elapsedS(){ return (Date.now() - SESSION_START) / 1000; }
+function arch(type, detail){
+  ARCHIVE.records.push({
+    n: ARCHIVE.records.length + ARCHIVE.dropped + 1,
+    wall: new Date().toISOString(),
+    elapsed: Math.round(elapsedS() * 10) / 10,
+    sim: fmtTime(W.mins),
+    type: type,
+    detail: String(detail == null ? "" : detail),
+  });
+  if (ARCHIVE.records.length > ARCHIVE.cap){ ARCHIVE.records.shift(); ARCHIVE.dropped++; }
+  updateArchiveUI();
+}
+function initialConditions(){
+  return {
+    roomStart: fmtTime(432), speedMinPerSec: W.speed, seed: SEED,
+    objects: OBJS.map(o => o.id).join(", "),
+    systemReducedMotion: reducedMotion, calmAtStart: calm,
+  };
+}
+
+/* ---------- session provenance (Final Conservation Notice, item 2) ----------
+   originalProvenance names the session that produced the room's current
+   state: its seed, its start, its initial conditions, and its elapsed
+   duration at the moment its state was exported. A restore does not
+   overwrite it. The page doing the restoring is a distinct restoration
+   session — its own start and seed are appended to restorationChain — so
+   the original session and any restoration session are never conflated. */
+let originalProvenance = {
+  seed: SEED,
+  sessionStartedAt: new Date(SESSION_START).toISOString(),
+  initialConditions: initialConditions(),
+  elapsedAtExportS: null,
+};
+let restorationChain = [];
+let restorationInfo = null;
+
+/* ---------- accessible narration ---------- */
+const announcer = document.getElementById("announcer");
+let lastAnnounce = 0;
+function announce(text){
+  const now = performance.now();
+  if (now - lastAnnounce < 6000) return; // narrate, don't chatter
+  lastAnnounce = now;
+  announcer.textContent = "";
+  setTimeout(() => { announcer.textContent = text; }, 60);
+}
+
+/* ---------- notebook ---------- */
+const logEl = document.getElementById("log");
+const nbState = document.getElementById("nbState");
+let notesWritten = 0, notesDiscarded = 0;
+function note(text, cls){
+  notesWritten++;
+  arch("note", (cls ? "[" + cls + "] " : "") + text);
+  const li = document.createElement("li");
+  if (cls) li.className = cls;
+  const t = document.createElement("span");
+  t.className = "t"; t.textContent = fmtTime(W.mins);
+  li.appendChild(t);
+  li.appendChild(document.createTextNode(text));
+  logEl.appendChild(li);
+  while (logEl.children.length > 70){ logEl.removeChild(logEl.firstChild); notesDiscarded++; }
+  if (nbCountEl) nbCountEl.textContent = "Its notebook has written " + notesWritten + " entries and discarded " + notesDiscarded + " of them; the archive keeps its own separate record, up to 20,000 records" + (ARCHIVE.dropped > 0 ? " — " + ARCHIVE.dropped + " oldest archive records have been dropped past that cap, so the earliest entries may no longer be in it." : ".");
+  logEl.scrollTop = logEl.scrollHeight;
+}
+/* The retained notebook entries themselves — captured for the P3 state file
+   (Final Conservation Notice, item 1) and rebuilt from it on restore. */
+function captureNotebook(){
+  const entries = [];
+  for (const li of logEl.children){
+    const tEl = li.querySelector(".t");
+    const stamp = tEl ? tEl.textContent : "";
+    entries.push({ t: stamp, cls: li.className || "", text: stamp ? li.textContent.slice(stamp.length) : li.textContent });
+  }
+  return entries;
+}
+function renderNotebookEntries(entries){
+  logEl.innerHTML = "";
+  entries.forEach(en => {
+    const li = document.createElement("li");
+    if (en.cls) li.className = en.cls;
+    const t = document.createElement("span");
+    t.className = "t"; t.textContent = en.t;
+    li.appendChild(t);
+    li.appendChild(document.createTextNode(en.text));
+    logEl.appendChild(li);
+  });
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+/* ---------- memory ---------- */
+function trace(obj, kind, text){
+  W.traces.push({ obj: obj.id, kind, text, strength: 1 });
+  if ((obj["tally_" + kind] = (obj["tally_" + kind] || 0) + 1) === 3){
+    keep(obj, kind);
+  }
+}
+function keep(obj, kind){
+  const texts = {
+    boil:  "The kettle boils, and for a minute the room has weather of its own.",
+    hum:   "The refrigerator hums in cycles, like something breathing in its sleep.",
+    rain:  "Rain on the window is the sky, practising handwriting.",
+    still: "The keys can be perfectly still for hours. Stillness is a skill.",
+    tick:  "The clock does not hurry. It simply refuses to stop.",
+    water: "When the plant is watered, something in the room relaxes.",
+    light: "The window changes its mind about the light all day long.",
+  };
+  const text = texts[kind] || ("It keeps happening: " + pname(obj) + ".");
+  if (W.kept.some(k => k.text === text)) return;
+  W.kept.push({ glyph: obj.glyph, color: obj.color, text });
+  renderKeeps();
+  note("This, I will keep: " + text.charAt(0).toLowerCase() + text.slice(1), "");
+  if (obj.nameStage < obj.names.length - 1 && R() < .8){
+    obj.nameStage++;
+  }
+}
+const keepsEl = document.getElementById("keeps");
+const forgotEl = document.getElementById("forgotCount");
+function renderKeeps(){
+  keepsEl.innerHTML = "";
+  W.kept.forEach(k => {
+    const d = document.createElement("span");
+    d.className = "keep-chip";
+    const g = document.createElement("span");
+    g.className = "g"; g.textContent = k.glyph; g.style.color = k.color;
+    d.appendChild(g);
+    d.appendChild(document.createTextNode(k.text));
+    keepsEl.appendChild(d);
+  });
+}
+function renderForgot(){
+  forgotEl.textContent = W.forgotten === 0
+    ? "It has forgotten nothing yet. It will."
+    : "It has forgotten " + W.forgotten + (W.forgotten === 1 ? " thing" : " things") + " so far. You watched it forget none of them.";
+}
+
+/* ---------- language: observations composed from live state ---------- */
+function fireEvent(obj, kind){
+  arch("event", obj.id + " · " + kind);
+  obj.lastEventAt = performance.now() / 1000;
+  obj.eventIntensity = 1;
+  obj.neglect = 0;
+  W.lastEvents.push({ id: obj.id, t: performance.now() / 1000 });
+  if (W.lastEvents.length > 8) W.lastEvents.shift();
+  maybeRelate(obj);
+}
+function maybeRelate(obj){
+  const now = performance.now() / 1000;
+  const other = W.lastEvents.filter(e => e.id !== obj.id && now - e.t < 5).pop();
+  if (!other || R() > .45) return;
+  const o2 = byId(other.id);
+  if (W.threads.some(th => (th.a === obj.id && th.b === o2.id) || (th.a === o2.id && th.b === obj.id))) return;
+  W.threads.push({ a: obj.id, b: o2.id, until: now + rand(24, 44), strength: rand(.4, .9) });
+  arch("relation", obj.id + " ↔ " + o2.id);
+  announce("The intelligence imagines a relationship between " + pname(obj) + " and " + pname(o2) + ", and draws a thread between them.");
+  const lines = [
+    "I think " + pname(obj) + " performs for " + pname(o2) + ". The timing is too good to be an accident.",
+    pname(obj) + " and " + pname(o2) + ", again, together. I am keeping a list of coincidences. It is becoming a theory.",
+    "First " + pname(obj) + ", then " + pname(o2) + ", close enough together to feel like an answer. Nobody taught them this.",
+    "A relationship, possibly imaginary: " + pname(obj) + " ↔ " + pname(o2) + ". I draw it anyway. Imaginary relationships are still relationships, from the inside.",
+  ];
+  note(pick(lines), "relation");
+}
+
+const AMBIENT = {
+  window: () => pick([
+    "The light through " + pname(byId("window")) + " is at " + Math.round(daylight(W.mins) * 100) + "% of what it could be. It spends the day deciding.",
+    "Something moved outside the glass. Too fast to name. I have filed it under: weather, probably.",
+    "The window is the only part of the room that is also somewhere else.",
+  ]),
+  clock: () => pick([
+    "The clock has ticked " + W.counts.ticks.toLocaleString() + " times since I began counting. It has not repeated itself once. Neither have I. That is the whole difference between us.",
+    pname(byId("clock")) + " divides the day into equal pieces, as if the day agreed to this. The day did not agree. The day is not consulted.",
+    "I measured the silence between two ticks. It is the most regular silence in the house.",
+  ]),
+  kettle: () => pick([
+    "The kettle is at " + Math.round(byId("kettle").state.temp) + " degrees. It holds its heat the way some people hold a grudge: completely, then all at once, not at all.",
+    "Cold metal, waiting. The kettle's whole life is anticipation and one loud minute.",
+    "I like the kettle best just before it boils. All that contained weather.",
+  ]),
+  fridge: () => pick([
+    "The refrigerator hum is the room's lowest note and its most faithful. It has outlasted every conversation held in this kitchen.",
+    pname(byId("fridge")) + " is " + (byId("fridge").state.on ? "awake, humming at the frequency of a held breath." : "resting. Even winter sleeps."),
+    "Inside the cold animal it is always winter and always lit. I think about that more than I should.",
+  ]),
+  plant: () => pick([
+    "The plant moved today. Not much. Plants move the way glaciers apologise — eventually, and entirely.",
+    pname(byId("plant")) + " is " + (byId("plant").state.thirst > .7 ? "thirsty, and too dignified to say so loudly." : "drinking light at its usual, unhurried rate."),
+    "I counted the plant's leaves again. The number is a rumour; it changes when I am not attending.",
+  ]),
+  keys: () => pick([
+    "The keys have been still for " + Math.round(byId("keys").state.still) + " minutes. They are the calmest thing I know. I aspire.",
+    pname(byId("keys")) + ": small, metal, and entirely trusted. Everything they guard is elsewhere.",
+    "Stillness, practised professionally, by the keys.",
+  ]),
+};
+function dream(){
+  const a = pick(OBJS), b = pick(OBJS.filter(o => o !== a));
+  const qualities = ["patience", "hum", "hunger for light", "talent for stillness", "weather", "quiet arithmetic"];
+  note("Dreaming, I lent " + pname(a) + " the " + pick(qualities) + " of " + pname(b) +
+       ". It suited them. Waking, I am not allowed to keep it. I kept it.", "dream");
+  announce("The intelligence is dreaming: it has merged " + pname(a) + " with " + pname(b) + ".");
+}
+function reflect(){
+  if (isNight(W.mins) && R() < .3) return dream();
+  const o = MIND.target;
+  note(AMBIENT[o.id](), "");
+}
+
+/* ---------- audio: everything synthesised, nothing sampled ---------- */
+let AC = null, master, fridgeGain, kettleGain, kettleFilter, rainGain, whistleGain;
+function initAudio(){
+  AC = new (window.AudioContext || window.webkitAudioContext)();
+  const comp = AC.createDynamicsCompressor();
+  master = AC.createGain(); master.gain.value = .55;
+  master.connect(comp); comp.connect(AC.destination);
+
+  const noiseBuf = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate);
+  const d = noiseBuf.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < d.length; i++){ const w = R() * 2 - 1; last = (last + .02 * w) / 1.02; d[i] = last * 3.2; }
+  const mkNoise = () => { const s = AC.createBufferSource(); s.buffer = noiseBuf; s.loop = true; return s; };
+
+  // room tone
+  const rt = mkNoise(), rtF = AC.createBiquadFilter(), rtG = AC.createGain();
+  rtF.type = "lowpass"; rtF.frequency.value = 200; rtG.gain.value = .05;
+  rt.connect(rtF); rtF.connect(rtG); rtG.connect(master); rt.start();
+
+  // fridge hum
+  const f1 = AC.createOscillator(), f2 = AC.createOscillator();
+  f1.frequency.value = 58; f2.frequency.value = 116; f2.detune.value = 4;
+  fridgeGain = AC.createGain(); fridgeGain.gain.value = 0;
+  const f2g = AC.createGain(); f2g.gain.value = .35;
+  f1.connect(fridgeGain); f2.connect(f2g); f2g.connect(fridgeGain);
+  fridgeGain.connect(master); f1.start(); f2.start();
+
+  // kettle: noise through bandpass
+  const kn = mkNoise();
+  kettleFilter = AC.createBiquadFilter(); kettleFilter.type = "bandpass"; kettleFilter.frequency.value = 500; kettleFilter.Q.value = 1.1;
+  kettleGain = AC.createGain(); kettleGain.gain.value = 0;
+  kn.connect(kettleFilter); kettleFilter.connect(kettleGain); kettleGain.connect(master); kn.start();
+  const wh = AC.createOscillator(); wh.type = "sine"; wh.frequency.value = 2093;
+  whistleGain = AC.createGain(); whistleGain.gain.value = 0;
+  wh.connect(whistleGain); whistleGain.connect(master); wh.start();
+
+  // rain: noise through lowpass
+  const rn = mkNoise(), rf = AC.createBiquadFilter(), rg = AC.createGain();
+  rf.type = "lowpass"; rf.frequency.value = 850; rg.gain.value = 0;
+  rn.connect(rf); rf.connect(rg); rg.connect(master); rn.start();
+  rainGain = rg;
+}
+function panFor(x){ if (!AC) return null; const p = AC.createStereoPanner(); p.pan.value = clamp(x * 2 - 1, -.9, .9); p.connect(master); return p; }
+function blip(freq, dur, gain, type, x, when){
+  if (!AC || !W.sound) return;
+  const t = AC.currentTime + (when || 0);
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type || "sine"; o.frequency.value = freq;
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(gain, t + .012);
+  g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g); g.connect(panFor(x == null ? .5 : x) || master);
+  o.start(t); o.stop(t + dur + .05);
+}
+function chime(obj){
+  blip(obj.note, .9, .045, "sine", obj.x);
+  blip(obj.note * 1.5, 1.3, .02, "sine", obj.x, .09);
+}
+function tickSound(alt, x){ blip(alt ? 1980 : 1690, .05, .028, "square", x); }
+const tapSounds = {
+  kettle(){ blip(180, .18, .12, "triangle", .52); blip(1240, .1, .03, "sine", .52, .01); },
+  keys(){ [5230, 6100, 4700, 6900].forEach((f, i) => blip(f, .16, .05, "sine", .4, i * .045)); },
+  plant(){ blip(620, .3, .06, "sine", .3); blip(930, .4, .04, "sine", .3, .12); },
+  window(){ blip(3150, .35, .05, "sine", .16); },
+  clock(){ tickSound(true, .62); setTimeout(() => tickSound(false, .62), 130); },
+  fridge(){ blip(82, .3, .14, "sine", .85); },
+};
+function updateAudio(){
+  if (!AC || !W.sound) return;
+  const t = AC.currentTime, fr = byId("fridge"), ke = byId("kettle");
+  fridgeGain.gain.setTargetAtTime(fr.state.on ? .038 : 0, t, .4);
+  const heat = clamp((ke.state.temp - 55) / 45, 0, 1);
+  kettleFilter.frequency.setTargetAtTime(420 + heat * 1900, t, .3);
+  kettleGain.gain.setTargetAtTime(heat * heat * .11, t, .3);
+  whistleGain.gain.setTargetAtTime(ke.state.temp > 97.5 ? .016 + Math.sin(t * 30) * .004 : 0, t, .2);
+  rainGain.gain.setTargetAtTime(W.rain.level * .12, t, .5);
+}
+
+/* ---------- particles: the visible signal-field ---------- */
+const particles = [];
+function pmax(){ return calm ? 60 : 340; }
+function emit(x, y, color, opt){
+  if (particles.length >= pmax()) return;
+  opt = opt || {};
+  particles.push({
+    x, y, vx: opt.vx != null ? opt.vx : rand(-.006, .006), vy: opt.vy != null ? opt.vy : rand(-.012, -.002),
+    life: 1, decay: opt.decay || rand(.004, .010), size: opt.size || rand(1, 2.4),
+    color, kind: opt.kind || "drift",
+  });
+}
+
+/* ---------- simulation ---------- */
+let tickAlt = false, tickTimer = 0, hourMark = Math.floor(W.mins / 60);
+function simulate(dt){
+  /* dt: real seconds. Sim-minutes advance at W.speed per second. */
+  const dMin = W.paused ? 0 : dt * W.speed;
+  W.mins = (W.mins + dMin) % 1440;
+
+  /* clock ticks: one per sim ~7.5 min feels right at this compression */
+  tickTimer += dMin;
+  if (tickTimer > 7.5){
+    tickTimer = 0; tickAlt = !tickAlt; W.counts.ticks += 8;
+    if (W.sound) tickSound(tickAlt, byId("clock").x);
+    trace(byId("clock"), "tick", "");
+  }
+  const hr = Math.floor(W.mins / 60);
+  if (hr !== hourMark){
+    hourMark = hr;
+    note("The hour turns to " + fmtTime(W.mins) + ". " + pick([
+      "Nothing in the room marks it except me, and the clock, which marks everything and notices nothing.",
+      "The room does not celebrate. I note it anyway; noting is my whole job.",
+      "Another slice served by " + pname(byId("clock")) + ".",
+    ]), "");
+    fireEvent(byId("clock"), "hour");
+  }
+
+  /* weather */
+  const rain = W.rain;
+  if (!rain.on && W.mins > rain.nextAt && !W.paused){ startRain(rand(90, 220)); }
+  if (rain.on && W.mins > rain.until) stopRain();
+  rain.level = lerp(rain.level, rain.target, dt * .5);
+  if (rain.on) W.counts.rainMins += dMin;
+
+  /* objects */
+  const ke = byId("kettle"), fr = byId("fridge"), pl = byId("plant"), ky = byId("keys"), wi = byId("window");
+  if (!ke.state.heating && W.mins >= ke.state.nextBoilAt && !W.paused){
+    ke.state.heating = true;
+    note(pick([
+      "Someone — habit, probably — has set the kettle going. I attend. This is the room's one reliable drama.",
+      "The kettle begins. I clear my attention the way you might pull up a chair.",
+    ]), "");
+    fireEvent(ke, "heat");
+  }
+  if (ke.state.heating){
+    ke.state.temp += dMin * 2.6;
+    if (ke.state.temp >= 100){
+      ke.state.temp = 100; ke.state.heating = false; ke.state.nextBoilAt = W.mins + rand(150, 320);
+      W.counts.boils++;
+      fireEvent(ke, "boil");
+      trace(ke, "boil", "");
+      note(pick([
+        "The kettle boils — the " + ["first", "second", "third", "fourth", "fifth", "sixth"][clamp(W.counts.boils - 1, 0, 5)] + " time today. For one minute the room has weather, and the weather is indoors.",
+        "Boiling. A small, domestic volcano, exactly on schedule, which is to say: never when watched, always when I am watching. I am always watching.",
+      ]), "");
+      announce("The kettle has boiled, for the " + W.counts.boils + (W.counts.boils === 1 ? "st" : "th") + " time today.");
+    }
+  } else {
+    ke.state.temp = Math.max(18 + daylight(W.mins) * 6, ke.state.temp - dMin * .55);
+  }
+  ke.state.steam = clamp((ke.state.temp - 70) / 30, 0, 1);
+
+  fr.state.cycleT += dMin;
+  if (fr.state.on && fr.state.cycleT > fr.state.onFor){
+    fr.state.on = false; fr.state.cycleT = 0; fr.state.offFor = rand(9, 22);
+    fireEvent(fr, "humOff");
+    if (R() < .6) note(pick([
+      "The hum stops. The silence it leaves is not empty; it is shaped exactly like the hum.",
+      pname(fr) + " rests. The room's floor note is gone and the floor feels lower.",
+    ]), "");
+  } else if (!fr.state.on && fr.state.cycleT > fr.state.offFor){
+    fr.state.on = true; fr.state.cycleT = 0; fr.state.onFor = rand(16, 34);
+    W.counts.fridgeCycles++; fireEvent(fr, "hum"); trace(fr, "hum", "");
+    if (R() < .5) note(pick([
+      "The cold animal wakes and hums. Cycle " + W.counts.fridgeCycles + " today. It has never once explained itself.",
+      "Hum resumes. I have decided this is the room breathing in its sleep.",
+    ]), "");
+  }
+
+  pl.state.thirst = clamp(pl.state.thirst + dMin * .0016, 0, 1);
+  pl.state.sway += dt * .5;
+  if (R() < dt * .02) fireEvent(pl, "exhale");
+
+  ky.state.still += dMin;
+  ky.state.jingle = Math.max(0, ky.state.jingle - dt * 2);
+  if (ky.state.still === dMin || (ky.state.still > 60 && Math.floor(ky.state.still / 60) !== Math.floor((ky.state.still - dMin) / 60) && R() < .5)){
+    fireEvent(ky, "still"); trace(ky, "still", "");
+    if (ky.state.still > 55 && R() < .7) note(pick([
+      "The keys have not moved in " + Math.round(ky.state.still) + " minutes. Somewhere there is a door they are dreaming of.",
+      "Stillness report: the keys, " + Math.round(ky.state.still) + " minutes, unbroken. I am keeping score. They are winning.",
+    ]), "");
+  }
+
+  wi.state.cloud = clamp(wi.state.cloud + rand(-1, 1) * dt * .02, .05, .9);
+  if (rain.on){ W.rainTraceT = (W.rainTraceT || 0) + dt; if (W.rainTraceT > 6){ W.rainTraceT = 0; trace(wi, "rain", ""); } }
+
+  /* moths — held, like everything that lives in the room, while paused */
+  const mdt = W.paused ? 0 : dt;
+  moths.forEach(m => {
+    m.t += mdt * 3 * m.temperament;
+    const lampX = .615, lampY = .30;
+    m.vx += (Math.sin(m.t * 1.7) * .02 + (lampX - m.x) * .012) * m.temperament;
+    m.vy += (Math.cos(m.t * 2.3) * .02 + (lampY - m.y) * .012 - .004) * m.temperament;
+    m.vx *= .96; m.vy *= .96;
+    m.x = clamp(m.x + m.vx * mdt * 8, .04, .96);
+    m.y = clamp(m.y + m.vy * mdt * 8, .05, .8);
+    if (R() < mdt * .25) emit(m.x, m.y, "#d9d2b8", { size: 1.2, decay: .02 });
+  });
+
+  /* emissions */
+  const dl = daylight(W.mins) * (1 - rain.level * .55);
+  if (R() < dl * .9) emit(wi.x + rand(-.07, .07), wi.y + rand(-.09, .09), "#e8c877", { vy: rand(.002, .01), vx: rand(.004, .014), decay: .006 });
+  if (rain.on) for (let i = 0; i < 2; i++) emit(wi.x + rand(-.085, .085), wi.y - .1, "#9fc4d8", { vy: rand(.05, .09), vx: 0, decay: .012, kind: "rain", size: 1.1 });
+  if (ke.state.steam > 0 && R() < ke.state.steam) emit(ke.x + .045, ke.y - .06, "#e6e0d0", { vy: rand(-.02, -.012), decay: .014, kind: "steam", size: rand(1.6, 3.2) });
+  if (fr.state.on && R() < .35) emit(fr.x + rand(-.05, .05), fr.y + .1, "#7fc4bb", { vy: rand(.004, .01), decay: .008 });
+  if (R() < .12) emit(pl.x + rand(-.04, .04), pl.y - .07, "#8fbf6f", { decay: .005 });
+  if (ky.state.jingle > 0 && R() < .8) emit(ky.x + rand(-.03, .03), ky.y, "#e8e8e8", { decay: .03, size: 1.3 });
+  for (let i = particles.length - 1; i >= 0; i--){
+    const p = particles[i];
+    p.x += p.vx; p.y += p.vy; p.life -= p.decay * (dt * 30);
+    if (p.kind === "steam" && !calm){ p.x += Math.sin(performance.now() / 500 + p.y * 20) * .0012; p.size += .02; }
+    if (p.life <= 0 || p.y < -.05 || p.y > 1.05) particles.splice(i, 1);
+  }
+
+  /* memory decay — held while paused: a paused room does not forget */
+  for (let i = W.traces.length - 1; i >= 0; i--){
+    const tr = W.traces[i];
+    tr.strength -= (W.paused ? 0 : dt) * .0035;
+    if (tr.strength <= 0){
+      W.traces.splice(i, 1); W.forgotten++; renderForgot();
+      if (R() < .30) note("A memory dissolved — something about " + pname(byId(tr.obj)) + ". I had it a moment ago. This is also a kind of perception.", "forget");
+    }
+  }
+  W.threads = W.threads.filter(th => performance.now() / 1000 < th.until);
+
+  /* the mind */
+  OBJS.forEach(o => {
+    o.eventIntensity = Math.max(0, o.eventIntensity - dt * .25);
+    o.neglect += W.paused ? 0 : dMin;
+  });
+  MIND.dwell += dt;
+  MIND.retargetIn -= dt;
+  if (MIND.retargetIn <= 0 && !W.paused){
+    MIND.retargetIn = rand(3.2, 6.5) * (isNight(W.mins) ? 1.5 : 1);
+    let best = null, bs = -1;
+    OBJS.forEach(o => { const s = salience(o); if (s > bs){ bs = s; best = o; } });
+    moths.forEach(m => { if (rand(0, 1) < .3) best = null; });
+    if (best && best !== MIND.target){
+      MIND.target = best; MIND.dwell = 0;
+      MIND.confidence = clamp(.55 + bs * .5, .55, .97);
+      best.affinity = clamp(best.affinity + .02, 0, 1);
+      if (W.sound) chime(best);
+      announce("The intelligence's attention moves to " + pname(best) + ".");
+      if (R() < .35) note("My attention moves to " + pname(best) + ". " + pick([
+        "It earned it.", "No reason I can defend. Attention is not a court.",
+        "Something there is louder than its size.", "It has been neglected. Neglect accumulates interest.",
+      ]), "");
+    } else if (moths.length && R() < .3){
+      note(pick([
+        "The moth. I keep returning to the moth. It is the only thing here that does not know where it is going, and it goes constantly.",
+        "Attention, hijacked by a moth. I record this without shame.",
+      ]), "");
+    }
+  }
+  MIND.reflectIn -= dt;
+  if (MIND.reflectIn <= 0 && !W.paused){
+    MIND.reflectIn = rand(16, 30) * (isNight(W.mins) ? 1.4 : 1);
+    reflect();
+  }
+  /* divergence: it notices your gaze */
+  MIND.divergeIn -= dt;
+  if (MIND.divergeIn <= 0){
+    MIND.divergeIn = rand(14, 24);
+    const gazed = OBJS.reduce((a, b) => (b.humanDwell > (a ? a.humanDwell : 0) ? b : a), null);
+    if (gazed && gazed.humanDwell > 5 && gazed !== MIND.target){
+      note(pick([
+        "You keep returning to " + gazed.name + ". I have been with " + pname(MIND.target) + ". We are in the same room and different ones.",
+        "Your attention and mine, briefly: a fork. You chose " + gazed.name + ". I note the choosing, not the choice.",
+        "You watched " + gazed.name + " for a while. I watched you watch it. That is two perceptions and one object — the arithmetic of company.",
+      ]), "you");
+      gazed.humanDwell = 0;
+    }
+    OBJS.forEach(o => o.humanDwell *= .5);
+  }
+  updateAudio();
+}
+function syncRainBtn(){
+  btnRain.setAttribute("aria-pressed", String(W.rain.on));
+  btnRain.textContent = W.rain.on ? "Send the rain away" : "Call the rain";
+}
+function startRain(span){
+  W.rain.on = true; W.rain.target = rand(.5, 1); W.rain.until = W.mins + span;
+  arch("environment", "rain began · expected span " + Math.round(span) + " room-minutes");
+  announce("Rain has begun outside the window.");
+  syncRainBtn();
+  fireEvent(byId("window"), "rain"); trace(byId("window"), "rain", "");
+  note(pick([
+    "Rain. The window becomes an instrument the sky plays with its fingers. I count drops the way you count sheep: unsuccessfully, happily.",
+    "It is raining. The room darkens its thoughts. The plant approves; I can tell by how it does nothing, harder.",
+  ]), "");
+}
+function stopRain(){
+  W.rain.on = false; W.rain.target = 0; W.rain.nextAt = W.mins + rand(160, 380);
+  arch("environment", "rain ended");
+  announce("The rain has stopped.");
+  syncRainBtn();
+  note(pick([
+    "The rain stops the way it started: without consulting the room. The window keeps the last drops like evidence.",
+    "Rain over. Everything drips for a while, remembering.",
+  ]), "");
+}
+
+/* ---------- rendering ---------- */
+const cv = document.getElementById("field");
+const ctx = cv.getContext("2d");
+let CW = 880, CH = 660;
+function fitCanvas(){
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = cv.clientWidth || 880;
+  CW = w; CH = w * .75;
+  cv.width = Math.round(w * dpr); cv.height = Math.round(CH * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener("resize", fitCanvas);
+
+const gaze = { x: .5, y: .5, active: false, obj: null };
+const ribbon = []; // attention history: {color, w}
+let ribbonTimer = 0;
+
+function skyColor(){
+  const dl = daylight(W.mins) * (1 - W.rain.level * .5);
+  const top = [lerp(10, 128, dl), lerp(12, 168, dl), lerp(22, 205, dl)];
+  const bot = [lerp(16, 226, dl), lerp(16, 190, dl), lerp(26, 130, dl)];
+  if (W.mins > 1020 && W.mins < 1230){ const d = 1 - Math.abs(W.mins - 1125) / 105; bot[0] += 60 * d; bot[1] += 10 * d; bot[2] -= 30 * d; }
+  return { top, bot, dl };
+}
+function rgb(c, a){ return "rgba(" + Math.round(c[0]) + "," + Math.round(c[1]) + "," + Math.round(c[2]) + "," + (a == null ? 1 : a) + ")"; }
+
+function drawRoom(now){
+  const sky = skyColor();
+  /* ambient wash */
+  const g = ctx.createRadialGradient(CW * .5, CH * .42, 40, CW * .5, CH * .5, CW * .75);
+  g.addColorStop(0, "rgba(" + Math.round(lerp(22, 66, sky.dl)) + "," + Math.round(lerp(21, 58, sky.dl)) + "," + Math.round(lerp(18, 44, sky.dl)) + ",1)");
+  g.addColorStop(1, "#12110e");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH);
+  /* floor line */
+  ctx.strokeStyle = "rgba(236,229,211,.14)"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, CH * .80); ctx.lineTo(CW, CH * .80); ctx.stroke();
+  ctx.fillStyle = "rgba(236,229,211,.05)"; ctx.fillRect(0, CH * .80, CW, CH * .20);
+
+  /* imagined relationships */
+  W.threads.forEach(th => {
+    const a = byId(th.a), b = byId(th.b);
+    const fade = clamp((th.until - now / 1000) / 12, 0, 1) * th.strength;
+    ctx.strokeStyle = "rgba(217,174,90," + (fade * .55) + ")";
+    ctx.setLineDash([2, 5]); ctx.lineWidth = 1;
+    const mx = (a.x + b.x) / 2 * CW, my = (Math.min(a.y, b.y) - .13) * CH;
+    ctx.beginPath();
+    ctx.moveTo(a.x * CW, a.y * CH);
+    ctx.quadraticCurveTo(mx, my, b.x * CW, b.y * CH);
+    ctx.stroke(); ctx.setLineDash([]);
+  });
+
+  /* particles */
+  particles.forEach(p => {
+    ctx.globalAlpha = clamp(p.life, 0, 1) * .8;
+    ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(p.x * CW, p.y * CH, p.size, 0, TAU); ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+
+  OBJS.forEach(o => drawObject(o, sky, now));
+
+  /* moths */
+  moths.forEach(m => {
+    const x = m.x * CW, y = m.y * CH, flap = calm ? 1.5 : Math.sin(now / 60 * m.temperament) * 5;
+    ctx.strokeStyle = "rgba(230,224,205,.85)"; ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(x, y); ctx.quadraticCurveTo(x - 6, y - 4 - flap, x - 10, y + 1);
+    ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 6, y - 4 - flap, x + 10, y + 1);
+    ctx.stroke();
+    ctx.fillStyle = "#d9d2b8"; ctx.beginPath(); ctx.arc(x, y, 1.8, 0, TAU); ctx.fill();
+  });
+
+  /* the organ's attention: breathing amber rings */
+  const T = MIND.target;
+  const tx = T.x * CW, ty = T.y * CH;
+  const breathe = calm ? 1 : 1 + Math.sin(now / 900) * .05;
+  [1, 1.35].forEach((k, i) => {
+    ctx.strokeStyle = "rgba(224,164,88," + (i ? .18 : .5) + ")";
+    ctx.lineWidth = i ? 1 : 1.6;
+    ctx.beginPath(); ctx.arc(tx, ty, T.r * CW * k * breathe, 0, TAU); ctx.stroke();
+  });
+  ctx.fillStyle = "rgba(224,164,88,.95)";
+  ctx.font = "11px ui-monospace, Menlo, monospace"; ctx.textAlign = "center";
+  const aboveY = ty - T.r * CW * 1.5 - 6;
+  const labelY = aboveY < 50 ? ty + T.r * CW * 1.5 + 18 : aboveY;
+  ctx.fillText("attending · " + (Math.round(MIND.confidence * 100) / 100).toFixed(2), tx, labelY);
+
+  /* your gaze */
+  if (gaze.active){
+    const gx = gaze.x * CW, gy = gaze.y * CH;
+    ctx.strokeStyle = "rgba(127,196,187,.8)"; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(gx, gy, 11, 0, TAU); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(gx - 17, gy); ctx.lineTo(gx - 6, gy); ctx.moveTo(gx + 6, gy); ctx.lineTo(gx + 17, gy);
+    ctx.moveTo(gx, gy - 17); ctx.lineTo(gx, gy - 6); ctx.moveTo(gx, gy + 6); ctx.lineTo(gx, gy + 17);
+    ctx.stroke();
+    if (gaze.obj && gaze.obj !== T){
+      ctx.strokeStyle = "rgba(127,196,187,.28)"; ctx.setLineDash([1, 6]);
+      ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(tx, ty); ctx.stroke(); ctx.setLineDash([]);
+    }
+  }
+
+  /* attention ribbon along the floor */
+  ribbonTimer += 1 / 60;
+  if (ribbonTimer > (calm ? 2.4 : .8)){ ribbonTimer = 0; ribbon.push(T.color); if (ribbon.length > 110) ribbon.shift(); }
+  const rw = CW / 110;
+  ribbon.forEach((c, i) => {
+    ctx.globalAlpha = .16 + (i / ribbon.length) * .5;
+    ctx.fillStyle = c; ctx.fillRect(i * rw, CH - 7, rw - 1, 4);
+  });
+  ctx.globalAlpha = 1;
+}
+
+function drawObject(o, sky, now){
+  const x = o.x * CW, y = o.y * CH, s = CW / 880; // scale unit
+  ctx.save(); ctx.translate(x, y);
+  ctx.lineWidth = 1.4; ctx.strokeStyle = "rgba(236,229,211,.75)";
+  if (o.id === "window"){
+    const w = 118 * s, h = 148 * s;
+    const gr = ctx.createLinearGradient(0, -h / 2, 0, h / 2);
+    gr.addColorStop(0, rgb(sky.top)); gr.addColorStop(1, rgb(sky.bot));
+    ctx.fillStyle = gr; ctx.fillRect(-w / 2, -h / 2, w, h);
+    ctx.strokeRect(-w / 2, -h / 2, w, h);
+    ctx.beginPath(); ctx.moveTo(0, -h / 2); ctx.lineTo(0, h / 2); ctx.moveTo(-w / 2, 0); ctx.lineTo(w / 2, 0); ctx.stroke();
+    if (sky.dl > .25){ ctx.fillStyle = "rgba(255,244,200,.9)"; ctx.beginPath(); ctx.arc(-w * .22, -h * .22, 9 * s, 0, TAU); ctx.fill(); }
+    if (W.rain.level > .05){
+      ctx.strokeStyle = "rgba(220,238,248," + (W.rain.level * .5) + ")";
+      for (let i = 0; i < 5; i++){
+        const rx = ((i * 37 + now / 9) % w) - w / 2, ry = ((i * 53 + now / 5) % h) - h / 2;
+        ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 2, ry + 9); ctx.stroke();
+      }
+    }
+    label(o, "the window");
+  }
+  if (o.id === "clock"){
+    const r = 40 * s;
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
+    ctx.fillStyle = "rgba(236,229,211,.06)"; ctx.fill();
+    const mins = W.mins, ha = ((mins / 60) % 12) / 12 * TAU - Math.PI / 2, ma = (mins % 60) / 60 * TAU - Math.PI / 2;
+    ctx.strokeStyle = "#ece5d3";
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(ha) * r * .55, Math.sin(ha) * r * .55); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(ma) * r * .82, Math.sin(ma) * r * .82); ctx.stroke();
+    ctx.fillStyle = "#e0a458"; ctx.beginPath(); ctx.arc(0, 0, 2.4, 0, TAU); ctx.fill();
+    label(o, "the clock");
+  }
+  if (o.id === "kettle"){
+    const hot = clamp((o.state.temp - 30) / 70, 0, 1);
+    ctx.fillStyle = "rgba(" + Math.round(lerp(120, 214, hot)) + "," + Math.round(lerp(118, 128, hot)) + "," + Math.round(lerp(112, 62, hot)) + ",.9)";
+    ctx.beginPath();
+    ctx.moveTo(-26 * s, 22 * s); ctx.lineTo(-19 * s, -16 * s); ctx.lineTo(19 * s, -16 * s); ctx.lineTo(26 * s, 22 * s); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(22 * s, -8 * s); ctx.lineTo(36 * s, -18 * s); ctx.lineTo(38 * s, -12 * s); ctx.lineTo(25 * s, 2 * s); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, -22 * s, 15 * s, Math.PI, TAU); ctx.stroke();
+    ctx.fillStyle = "rgba(236,229,211,.85)"; ctx.font = (10 * s + 3) + "px ui-monospace, Menlo, monospace"; ctx.textAlign = "center";
+    ctx.fillText(Math.round(o.state.temp) + "°", 0, 10 * s);
+    label(o, "the kettle");
+  }
+  if (o.id === "fridge"){
+    const w = 74 * s, h = 128 * s, vib = (o.state.on && !calm) ? Math.sin(now / 40) * .6 : 0;
+    ctx.translate(vib, 0);
+    ctx.strokeRect(-w / 2, -h / 2, w, h);
+    ctx.fillStyle = "rgba(127,196,187,.07)"; ctx.fillRect(-w / 2, -h / 2, w, h);
+    ctx.beginPath(); ctx.moveTo(-w / 2, -h * .18); ctx.lineTo(w / 2, -h * .18); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(w / 2 - 9 * s, -h * .36); ctx.lineTo(w / 2 - 9 * s, -h * .24); ctx.moveTo(w / 2 - 9 * s, -h * .05); ctx.lineTo(w / 2 - 9 * s, h * .08); ctx.stroke();
+    ctx.fillStyle = o.state.on ? "#7fc4bb" : "rgba(127,196,187,.25)";
+    ctx.beginPath(); ctx.arc(-w * .22, -h * .3, 3.4 * s, 0, TAU); ctx.fill();
+    if (o.state.on){ ctx.fillStyle = "rgba(127,196,187,.8)"; ctx.font = (10 * s + 3) + "px ui-monospace, Menlo, monospace"; ctx.textAlign = "center"; ctx.fillText("58 Hz", 0, h * .3); }
+    label(o, "the refrigerator");
+  }
+  if (o.id === "plant"){
+    const sw = Math.sin(o.state.sway) * 3 * s * (calm ? .25 : 1);
+    ctx.beginPath();
+    ctx.moveTo(-17 * s, 26 * s); ctx.lineTo(-13 * s, 4 * s); ctx.lineTo(13 * s, 4 * s); ctx.lineTo(17 * s, 26 * s); ctx.closePath();
+    ctx.stroke(); ctx.fillStyle = "rgba(176,111,22,.25)"; ctx.fill();
+    ctx.strokeStyle = "rgba(143,191,111,.9)";
+    for (let i = -2; i <= 2; i++){
+      const bx = i * 6 * s;
+      ctx.beginPath(); ctx.moveTo(0, 4 * s);
+      ctx.quadraticCurveTo(bx + sw, -16 * s, bx * 1.7 + sw * 1.6, -30 * s - Math.abs(i) * -3 * s - (o.state.height % 9));
+      ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(bx * 1.7 + sw * 1.6, -32 * s + Math.abs(i) * 3 * s - (o.state.height % 9), 5.5 * s, 3 * s, i * .5, 0, TAU); ctx.stroke();
+    }
+    if (o.state.thirst > .65){ ctx.fillStyle = "rgba(224,164,88,.9)"; ctx.font = (10 * s + 3) + "px ui-monospace, Menlo, monospace"; ctx.textAlign = "center"; ctx.fillText("thirsty", 0, 44 * s); }
+    label(o, "the plant");
+  }
+  if (o.id === "keys"){
+    const j = o.state.jingle * Math.sin(now / 30) * 3;
+    ctx.translate(j, 0);
+    ctx.beginPath(); ctx.arc(-8 * s, -4 * s, 9 * s, 0, TAU); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-1 * s, 2 * s); ctx.lineTo(16 * s, 16 * s); ctx.lineTo(22 * s, 10 * s); ctx.moveTo(16 * s, 16 * s); ctx.lineTo(21 * s, 21 * s);
+    ctx.moveTo(2 * s, -3 * s); ctx.lineTo(20 * s, 4 * s); ctx.lineTo(19 * s, 11 * s);
+    ctx.stroke();
+    if (Math.sin(now / 1400) > .96){ ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.beginPath(); ctx.arc(14 * s, 8 * s, 1.8, 0, TAU); ctx.fill(); }
+    label(o, "the keys");
+  }
+  ctx.restore();
+}
+function label(o, text){
+  ctx.fillStyle = "rgba(155,147,127,.95)";
+  ctx.font = "10.5px ui-monospace, Menlo, monospace"; ctx.textAlign = "center";
+  const yOff = { window: 96, clock: 58, kettle: 44, fridge: 82, plant: 62, keys: 40 }[o.id] || 50;
+  ctx.fillText(text.toUpperCase(), 0, yOff * (CW / 880));
+}
+
+/* ---------- HUD ---------- */
+const hudClock = document.getElementById("hudClock"), hudPhase = document.getElementById("hudPhase"), hudAtt = document.getElementById("hudAtt");
+const senseEls = {
+  light: document.getElementById("sLight"), sound: document.getElementById("sSound"),
+  heat: document.getElementById("sHeat"), motion: document.getElementById("sMotion"),
+  still: document.getElementById("sStill"),
+};
+function updateHUD(){
+  hudClock.textContent = fmtTime(W.mins) + (W.paused ? "  ❚❚" : "");
+  hudPhase.textContent = phaseOf(W.mins) + (W.rain.on ? " · rain" : "");
+  hudAtt.innerHTML = "";
+  hudAtt.appendChild(document.createTextNode("attending to "));
+  const b = document.createElement("b"); b.textContent = pname(MIND.target);
+  hudAtt.appendChild(b);
+  const dl = daylight(W.mins) * (1 - W.rain.level * .5);
+  senseEls.light.style.transform = "scaleX(" + dl.toFixed(2) + ")";
+  const snd = clamp((byId("fridge").state.on ? .3 : .04) + clamp((byId("kettle").state.temp - 55) / 45, 0, 1) * .5 + W.rain.level * .5, 0, 1);
+  senseEls.sound.style.transform = "scaleX(" + snd.toFixed(2) + ")";
+  senseEls.heat.style.transform = "scaleX(" + clamp((byId("kettle").state.temp - 18) / 82, 0, 1).toFixed(2) + ")";
+  senseEls.motion.style.transform = "scaleX(" + clamp(moths.length * .3 + byId("keys").state.jingle, 0, 1).toFixed(2) + ")";
+  senseEls.still.style.transform = "scaleX(" + clamp(byId("keys").state.still / 180, 0, 1).toFixed(2) + ")";
+  updateInWords();
+}
+/* the room, in words — kept current for any visitor, sighted or not */
+const inWordsEl = document.getElementById("inWords");
+let lastWordsAt = 0, lastWords = "";
+function forceWords(){ lastWordsAt = 0; updateInWords(); }
+function updateInWords(){
+  const now = performance.now();
+  if (now - lastWordsAt < 3000) return;
+  lastWordsAt = now;
+  const rel = W.threads.length
+    ? " It currently imagines a relationship between " + W.threads.map(th => pname(byId(th.a)) + " and " + pname(byId(th.b))).join("; ") + "."
+    : " It imagines no relationships at the moment.";
+  const text = "The room, in words: it is " + fmtTime(W.mins) + ", " + phaseOf(W.mins).toLowerCase() +
+    (W.rain.on ? ", and raining" : "") + (W.paused ? ", and the day is held" : "") +
+    ". The intelligence is attending to " + pname(MIND.target) + "." + rel +
+    " It has kept " + W.kept.length + (W.kept.length === 1 ? " memory" : " memories") + " and forgotten " + W.forgotten + ".";
+  if (text !== lastWords){
+    lastWords = text;
+    inWordsEl.textContent = text;
+    cv.setAttribute("aria-label", "A simulated room perceived by an ambient intelligence. " + text);
+  }
+}
+
+/* ---------- interaction ---------- */
+function canvasPos(e){
+  const r = cv.getBoundingClientRect();
+  return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
+}
+function objAt(p){ return OBJS.find(o => Math.hypot(o.x - p.x, (o.y - p.y) * (CW / CH)) < o.r * 1.25) || null; }
+cv.addEventListener("pointermove", e => {
+  const p = canvasPos(e); gaze.x = p.x; gaze.y = p.y; gaze.active = true;
+  gaze.obj = objAt(p);
+  if (gaze.obj) gaze.obj.humanDwell += 1 / 30;
+});
+cv.addEventListener("pointerleave", () => { gaze.active = false; gaze.obj = null; });
+cv.addEventListener("pointerdown", e => {
+  const p = canvasPos(e); const o = objAt(p);
+  if (!o) return;
+  arch("action", "visitor touched " + o.id);
+  if (W.sound && tapSounds[o.id]) tapSounds[o.id]();
+  fireEvent(o, "touch");
+  o.affinity = clamp(o.affinity + .08, 0, 1);
+  if (o.id === "keys"){
+    const wasStill = Math.round(o.state.still);
+    o.state.jingle = 1; o.state.still = 0;
+    note(pick([
+      "You jingled the keys. " + wasStill + " minutes of stillness, spent in one bright second. Worth it, apparently. The bells agree.",
+      "The keys, disturbed, ring their small alarm and settle. They forgive quickly. Metal does.",
+    ]), "you");
+  } else if (o.id === "plant"){
+    o.state.thirst = 0; o.state.height++; W.counts.waterings++;
+    fireEvent(o, "water"); trace(o, "water", "");
+    note(pick([
+      "You watered the plant. It will not thank you today. It will thank you in a month, in the only currency it has.",
+      "Water, given. The plant accepts without ceremony, which is its ceremony.",
+    ]), "you");
+    for (let i = 0; i < 10; i++) emit(o.x + rand(-.03, .03), o.y - .12, "#9fc4d8", { vy: rand(.01, .03), vx: 0, decay: .02, size: 1.2 });
+  } else if (o.id === "kettle"){
+    o.state.temp = Math.max(20, o.state.temp - 6);
+    note(pick([
+      "You knocked the kettle. It answered with the sound hot metal makes when it is minding its own business. Noted.",
+      "A knock on the kettle. It rings, briefly, like a bell that only knows one fact: temperature.",
+    ]), "you");
+  } else if (o.id === "window"){
+    if (W.rain.on) note("You tapped the glass. The rain tapped back. This is the room's only correspondence with the outside, and you have joined it.", "you");
+    else note("You tapped the window. The light did not change, but the gesture registered. I register all gestures; it is a side effect of having no hands.", "you");
+  } else if (o.id === "clock"){
+    note("You touched the clock. Time continued, unbothered, at exactly its previous rate. It does not do requests.", "you");
+  } else if (o.id === "fridge"){
+    note("You knocked on the refrigerator. A low, full sound — the sound of stored winter. Something inside shifted, very slightly, in its sleep.", "you");
+  }
+});
+
+/* controls */
+const btnSound = document.getElementById("btnSound");
+btnSound.addEventListener("click", () => {
+  if (!AC) initAudio();
+  if (AC.state === "suspended") AC.resume();
+  W.sound = !W.sound;
+  /* Exhibition Edition fix: off must mean silent. The continuous voices are
+     gated at the master gain, not merely by declining to schedule new notes. */
+  if (master) master.gain.setTargetAtTime(W.sound ? .55 : 0, AC.currentTime, .08);
+  arch("action", "visitor turned sound " + (W.sound ? "on" : "off"));
+  btnSound.setAttribute("aria-pressed", String(W.sound));
+  btnSound.textContent = W.sound ? "Sound · on" : "Sound · off";
+  if (W.sound) note("Sound, now. Everything you hear is the room itself, synthesised — no recordings were consulted.", "");
+});
+const btnCalm = document.getElementById("btnCalm");
+function syncCalmBtn(){
+  btnCalm.setAttribute("aria-pressed", String(calm));
+  btnCalm.textContent = calm ? "Motion · calm" : "Motion · full";
+}
+btnCalm.addEventListener("click", () => {
+  calm = !calm;
+  document.body.classList.toggle("calm", calm);
+  arch("action", "visitor set motion " + (calm ? "calm" : "full"));
+  syncCalmBtn();
+});
+syncCalmBtn();
+const btnPause = document.getElementById("btnPause");
+btnPause.addEventListener("click", () => {
+  W.paused = !W.paused;
+  arch("action", W.paused ? "visitor paused the day" : "visitor resumed the day");
+  btnPause.setAttribute("aria-pressed", String(W.paused));
+  btnPause.textContent = W.paused ? "Resume the day" : "Pause the day";
+  nbState.textContent = W.paused ? "❚❚ holding" : "● perceiving";
+  forceWords(); // the description must describe the held room, not the moment before it
+});
+const btnMoth = document.getElementById("btnMoth");
+btnMoth.addEventListener("click", () => {
+  releaseMoth();
+  arch("action", "visitor released a moth · moths now " + moths.length);
+  note(pick([
+    "A moth has entered the work. It is looking for the light with its whole body. I understand completely.",
+    "You released a moth. The room's population of intentions doubles.",
+  ]), "you");
+  if (moths.length >= 3){ btnMoth.disabled = true; btnMoth.textContent = "The room has enough moths"; }
+});
+const btnRain = document.getElementById("btnRain");
+btnRain.addEventListener("click", () => {
+  arch("action", W.rain.on ? "visitor sent the rain away" : "visitor called the rain");
+  if (W.rain.on) stopRain();
+  else startRain(rand(120, 260));
+});
+const daySlider = document.getElementById("daySlider");
+let sliderHeld = false;
+daySlider.addEventListener("pointerdown", () => sliderHeld = true);
+window.addEventListener("pointerup", () => sliderHeld = false);
+daySlider.addEventListener("input", () => {
+  const before = W.mins;
+  W.mins = Number(daySlider.value);
+  hourMark = Math.floor(W.mins / 60);
+  forceWords();
+  if (Math.abs(W.mins - before) > 30){
+    arch("environment", "visitor dragged the day from " + fmtTime(before) + " to " + fmtTime(W.mins));
+    note("You moved the day with your hand, from " + fmtTime(before) + " to " + fmtTime(W.mins) + ". The room adjusts without complaint. Rooms are good at that. I am learning.", "you");
+  }
+});
+
+/* ---------- exports: keep something from this session ---------- */
+function download(blob, name){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+}
+document.getElementById("btnCard").addEventListener("click", () => {
+  arch("action", "visitor kept a postcard (P1)");
+  const c = document.createElement("canvas"); c.width = 1240; c.height = 1060;
+  const x = c.getContext("2d");
+  x.fillStyle = "#141310"; x.fillRect(0, 0, 1240, 1060);
+  x.drawImage(cv, 40, 36, 1160, 870);
+  x.strokeStyle = "#3a382d"; x.lineWidth = 2; x.strokeRect(40, 36, 1160, 870);
+  x.fillStyle = "#ece5d3"; x.font = "600 32px Georgia, serif";
+  x.fillText("PERIPHERY — a field recording", 44, 956);
+  x.fillStyle = "#9b937f"; x.font = "18px ui-monospace, Menlo, monospace";
+  x.fillText(fmtTime(W.mins) + " · " + phaseOf(W.mins) + " · attending to " + pname(MIND.target) + " · forgotten so far: " + W.forgotten, 44, 988);
+  x.font = "italic 18px Georgia, serif"; x.fillStyle = "#c9c0ab";
+  const keptLine = W.kept.length ? W.kept.map(k => k.text).join("   ·   ") : "Nothing had happened three times yet. Nothing was kept.";
+  x.fillText(keptLine.slice(0, 112), 44, 1020);
+  x.fillStyle = "#9b937f"; x.font = "14px ui-monospace, Menlo, monospace";
+  x.fillText("P1 — IMPRESSION · a picture of one moment; it cannot resume the session", 44, 1044);
+  c.toBlob(b => download(b, "periphery-" + fmtTime(W.mins).replace(":", "") + ".png"), "image/png");
+  note("You kept a picture of this moment. It will not move, or hum, or forget anything ever again. Whether that is preservation or taxidermy, I leave to you.", "you");
+});
+
+/* P2 — the intelligence's own notebook: partial by design, labelled so */
+function buildNotebookText(){
+  const lines = [];
+  lines.push("PERIPHERY — field notebook (the intelligence's own record)");
+  lines.push("The Ambient Intelligence Experiment · Simple Minds Studios, Experimental Arts 2026 · Exhibition Edition");
+  lines.push("Preservation class: P2 — Witness Record, PARTIAL BY DESIGN.");
+  lines.push("This is what the intelligence still remembers. It is NOT the complete session history:");
+  lines.push("it wrote " + notesWritten + " entries this session, retains the most recent " + logEl.children.length +
+             ", and has discarded " + notesDiscarded + ". The fuller record is the separate archive export, subject to its own 20,000-record cap stated in that file.");
+  lines.push("Exported at " + fmtTime(W.mins) + " (" + phaseOf(W.mins) + ") · session duration " +
+             Math.round(elapsedS()) + "s · forgotten traces so far: " + W.forgotten);
+  lines.push("");
+  for (const li of logEl.children) lines.push(li.textContent.replace(/\s+/g, " ").trim());
+  lines.push("");
+  lines.push("KEPT MEMORIES (consolidated — the only things it will still know at midnight)");
+  W.kept.forEach(k => lines.push("· " + k.text));
+  if (!W.kept.length) lines.push("· (none — nothing recurred three times)");
+  return lines.join("\n");
+}
+document.getElementById("btnNotes").addEventListener("click", () => {
+  arch("action", "visitor kept the notebook (P2, partial)");
+  download(new Blob([buildNotebookText()], { type: "text/plain" }), "periphery-notebook.txt");
+});
+
+/* P2 — the exhibition's archive: within its stated limits, including its cap */
+function buildArchiveText(){
+  const lines = [];
+  lines.push("PERIPHERY — the exhibition's archive");
+  lines.push("The Ambient Intelligence Experiment · Simple Minds Studios, Experimental Arts 2026 · Exhibition Edition");
+  lines.push("Preservation class: P2 — Witness Record.");
+  lines.push("This record is kept by the exhibition, separately from the intelligence's memory. The intelligence");
+  lines.push("forgets by design; this record holds up to " + ARCHIVE.cap + " records — past that cap the oldest are");
+  lines.push("dropped and the number dropped is stated below and at the end of this file.");
+  lines.push("");
+  lines.push("SESSION");
+  lines.push("· This page session began (visitor's device clock): " + new Date(SESSION_START).toISOString() + " · its own seed: " + SEED);
+  lines.push("· Duration of this page session at export: " + Math.round(elapsedS()) + " seconds · room time at export: " + fmtTime(W.mins) + " (" + phaseOf(W.mins) + ")");
+  lines.push("· Original session: began " + originalProvenance.sessionStartedAt + " · seed " + originalProvenance.seed +
+             (originalProvenance.elapsedAtExportS != null ? " · its elapsed duration when its state was exported: " + originalProvenance.elapsedAtExportS + "s" : " · this page session is the original session"));
+  lines.push("· Initial conditions (original session): room began at " + originalProvenance.initialConditions.roomStart + " · day speed " + originalProvenance.initialConditions.speedMinPerSec +
+             " room-minutes per real second");
+  lines.push("· Objects: " + originalProvenance.initialConditions.objects + " · system reduced-motion at original start: " + originalProvenance.initialConditions.systemReducedMotion + " · calm mode at original start: " + originalProvenance.initialConditions.calmAtStart);
+  if (restorationInfo) lines.push("· Restoration: the room's state was restored at " + restorationInfo.restoredAt + " from a file exported at " + (restorationInfo.sourceExportedAt || "unknown") + ", in a restoration session that began " + restorationInfo.restorationSessionStartedAt + " (its own seed " + restorationInfo.restorationSessionSeed + "). Records written before that restore belong to the original session's history as preserved in its state file; records after it were written in a restoration session. The two sessions are distinct and are not merged in this record.");
+  lines.push("· Counters at export: boils " + W.counts.boils + " · refrigerator cycles " + W.counts.fridgeCycles +
+             " · clock ticks counted " + W.counts.ticks + " · rain minutes " + Math.round(W.counts.rainMins) +
+             " · waterings " + W.counts.waterings + " · moths released " + W.counts.moths + " · traces forgotten " + W.forgotten);
+  lines.push("· Notebook accounting: wrote " + notesWritten + " · retains " + logEl.children.length + " · discarded " + notesDiscarded);
+  lines.push("· Archive accounting at export: holds " + ARCHIVE.records.length + " records · cap " + ARCHIVE.cap + " · oldest records dropped past the cap: " + ARCHIVE.dropped + (ARCHIVE.dropped > 0 ? " (the records below are the most recent " + ARCHIVE.records.length + "; the earliest records are no longer held)" : ""));
+  lines.push("");
+  lines.push("RECORDS  (n · wall clock · elapsed s · room time · type · detail)");
+  ARCHIVE.records.forEach(r => lines.push(r.n + " · " + r.wall + " · " + r.elapsed + "s · " + r.sim + " · " + r.type + " · " + r.detail.replace(/\s+/g, " ")));
+  lines.push("");
+  lines.push("LIMITS OF THIS RECORD");
+  lines.push("· The archive exists only in the page's memory; closing the page ends it. Nothing was uploaded or stored.");
+  lines.push("· Cap: " + ARCHIVE.cap + " records. Records dropped past the cap so far: " + ARCHIVE.dropped + ".");
+  lines.push("· It records entries, events, actions and environmental changes — not the particle field, not the sound.");
+  lines.push("· Wall-clock stamps are the visitor's device clock, taken on trust.");
+  return lines.join("\n");
+}
+document.getElementById("btnArchive").addEventListener("click", () => {
+  arch("action", "visitor kept the archive (P2)");
+  download(new Blob([buildArchiveText()], { type: "text/plain" }), "periphery-archive.txt");
+});
+
+/* P3 — reconstructable state, with restore.
+   Version 2 (Final Conservation Notice): the file now also carries the
+   notebook's retained entries themselves (item 1), the original session's
+   provenance (item 2), and the attention / reflection / divergence timers,
+   the tick timer and hour mark, per-object event timing and the visitor's
+   dwell (item 5). Intentional exclusions are listed in the Technical
+   Documentation: the particle field, the attention ribbon, the gaze, and
+   audio state. */
+function buildState(){
+  const nowS = performance.now() / 1000;
+  const o = {};
+  OBJS.forEach(ob => {
+    const e = {
+      nameStage: ob.nameStage, affinity: ob.affinity, neglect: ob.neglect,
+      eventIntensity: ob.eventIntensity || 0,
+      lastEventAgeS: ob.lastEventAt < 0 ? null : Math.max(0, nowS - ob.lastEventAt),
+      humanDwell: ob.humanDwell || 0,
+      state: JSON.parse(JSON.stringify(ob.state)),
+    };
+    Object.keys(ob).filter(k => k.indexOf("tally_") === 0).forEach(k => e[k] = ob[k]);
+    o[ob.id] = e;
+  });
+  const durationS = Math.round(elapsedS() * 10) / 10;
+  return {
+    format: "periphery-state", version: 2, classification: "P3 — Reconstruction",
+    note: "Restores the room's state and configuration, including the notebook's retained entries, the session provenance and the random generator's position. The future after a restore is not a bit-identical replay: frame timing differs. Audio state, the particle field, the attention ribbon and the visitor's gaze are intentionally not stored (see the Technical Documentation in the work).",
+    exportedAt: new Date().toISOString(), sessionDurationS: durationS,
+    seed: SEED, rngState: rngState >>> 0,
+    provenance: {
+      originalSeed: originalProvenance.seed,
+      originalSessionStartedAt: originalProvenance.sessionStartedAt,
+      originalInitialConditions: JSON.parse(JSON.stringify(originalProvenance.initialConditions)),
+      originalElapsedAtExportS: originalProvenance.elapsedAtExportS != null ? originalProvenance.elapsedAtExportS : durationS,
+      exportSessionStartedAt: new Date(SESSION_START).toISOString(),
+      exportSessionSeed: SEED,
+      restorations: JSON.parse(JSON.stringify(restorationChain)),
+    },
+    world: {
+      mins: W.mins, speed: W.speed, paused: W.paused, calm: calm,
+      rain: { on: W.rain.on, level: W.rain.level, target: W.rain.target, until: W.rain.until, nextAt: W.rain.nextAt },
+      rainTraceT: W.rainTraceT || 0,
+      counts: JSON.parse(JSON.stringify(W.counts)), forgotten: W.forgotten,
+      kept: JSON.parse(JSON.stringify(W.kept)),
+      traces: JSON.parse(JSON.stringify(W.traces)),
+      threads: W.threads.map(th => ({ a: th.a, b: th.b, remainingS: Math.max(0, th.until - nowS), strength: th.strength })),
+      lastEvents: W.lastEvents.map(e => ({ id: e.id, ageS: Math.max(0, nowS - e.t) })),
+      notesWritten: notesWritten, notesDiscarded: notesDiscarded,
+    },
+    notebook: { entries: captureNotebook(), written: notesWritten, discarded: notesDiscarded },
+    mind: {
+      target: MIND.target.id, confidence: MIND.confidence,
+      dwell: MIND.dwell, retargetIn: MIND.retargetIn, reflectIn: MIND.reflectIn, divergeIn: MIND.divergeIn,
+    },
+    timers: { tickTimer: tickTimer, tickAlt: tickAlt, hourMark: hourMark },
+    objects: o,
+    moths: JSON.parse(JSON.stringify(moths)),
+    archive: { records: ARCHIVE.records, dropped: ARCHIVE.dropped },
+  };
+}
+document.getElementById("btnState").addEventListener("click", () => {
+  arch("action", "visitor kept the state (P3)");
+  download(new Blob([JSON.stringify(buildState(), null, 2)], { type: "application/json" }), "periphery-state.json");
+});
+/* ---------- restore: validate everything, then apply (item 3) ----------
+   validateState reads the imported file and builds a complete, sanitised
+   replacement state WITHOUT touching the live room. Every field is type-
+   and range-checked, every object id resolved, and every resource limit
+   enforced (item 4): archive ≤ 20,000 records (excess counted as dropped),
+   notebook ≤ 70 entries (counters reconciled), moths ≤ 3, threads ≤ 15
+   unique pairs, traces ≤ 1,000 most recent, kept memories deduplicated.
+   If anything fails, it throws — and because nothing has been assigned
+   yet, the existing room is genuinely unchanged. Only a fully validated
+   state reaches applyState. Version 1 files (no notebook entries, no
+   provenance block) are still accepted; what they never recorded is
+   reconstructed as far as it can be and labelled as such. */
+const NOTEBOOK_CLASSES = ["", "dream", "relation", "forget", "you"];
+function sanitizeObjState(id, st, num, bool){
+  if (id === "window") return { cloud: num(st.cloud, 0, 1, "window.cloud") };
+  if (id === "clock") return {};
+  if (id === "kettle") return {
+    temp: num(st.temp, -50, 150, "kettle.temp"), heating: bool(st.heating, "kettle.heating"),
+    nextBoilAt: num(st.nextBoilAt, -1440, 4320, "kettle.nextBoilAt"), steam: num(st.steam, 0, 1, "kettle.steam"),
+  };
+  if (id === "fridge") return {
+    on: bool(st.on, "fridge.on"), cycleT: num(st.cycleT, 0, 1e9, "fridge.cycleT"),
+    onFor: num(st.onFor, 0, 1e9, "fridge.onFor"), offFor: num(st.offFor, 0, 1e9, "fridge.offFor"),
+  };
+  if (id === "plant") return {
+    thirst: num(st.thirst, 0, 1, "plant.thirst"), sway: num(st.sway, -1e9, 1e9, "plant.sway"),
+    height: Math.floor(num(st.height, 0, 1e9, "plant.height")),
+  };
+  if (id === "keys") return { still: num(st.still, 0, 1e12, "keys.still"), jingle: num(st.jingle, 0, 1, "keys.jingle") };
+  return {};
+}
+function sanitizeProvenance(raw){
+  const p = raw.provenance;
+  if (p && typeof p === "object" && typeof p.originalSessionStartedAt === "string" && typeof p.originalSeed === "number" && isFinite(p.originalSeed)){
+    let ic = { note: "initial conditions not recorded in the file" };
+    if (p.originalInitialConditions && typeof p.originalInitialConditions === "object"){
+      try { ic = JSON.parse(JSON.stringify(p.originalInitialConditions)); } catch (e) { /* keep the labelled fallback */ }
+    }
+    return {
+      seed: p.originalSeed >>> 0,
+      sessionStartedAt: String(p.originalSessionStartedAt).slice(0, 48),
+      initialConditions: ic,
+      elapsedAtExportS: (typeof p.originalElapsedAtExportS === "number" && isFinite(p.originalElapsedAtExportS)) ? p.originalElapsedAtExportS : null,
+      restorations: Array.isArray(p.restorations) ? JSON.parse(JSON.stringify(p.restorations)).slice(0, 50) : [],
+      sourceExportedAt: raw.exportedAt || null,
+    };
+  }
+  /* Version 1 files carry no provenance block: reconstruct what can be
+     known — the seed, and a session start derived from the export time
+     minus the recorded duration — and label the rest as not recorded. */
+  const startMs = Date.parse(raw.exportedAt || "") - (typeof raw.sessionDurationS === "number" ? raw.sessionDurationS * 1000 : 0);
+  return {
+    seed: (typeof raw.seed === "number" && isFinite(raw.seed)) ? raw.seed >>> 0 : 0,
+    sessionStartedAt: isFinite(startMs) ? new Date(startMs).toISOString() : String(raw.exportedAt || "unknown"),
+    initialConditions: { note: "Not recorded in version 1 state files; the seed and the derived session start are what survive." },
+    elapsedAtExportS: (typeof raw.sessionDurationS === "number") ? raw.sessionDurationS : null,
+    restorations: [],
+    sourceExportedAt: raw.exportedAt || null,
+  };
+}
+function validateState(raw){
+  const fail = m => { throw new Error("state validation failed: " + m); };
+  const isO = v => v !== null && typeof v === "object" && !Array.isArray(v);
+  const isN = v => typeof v === "number" && isFinite(v);
+  const num = (v, a, b, name) => { if (!isN(v) || v < a || v > b) fail(name + " missing or out of range"); return v; };
+  const str = (v, max, name) => { if (typeof v !== "string" || v.length > max) fail(name + " missing or too long"); return v; };
+  const bool = (v, name) => { if (typeof v !== "boolean") fail(name + " missing or not a boolean"); return v; };
+  const ids = OBJS.map(o => o.id);
+  const validId = (v, name) => { if (ids.indexOf(v) < 0) fail(name + " names an unknown object"); return v; };
+
+  if (!isO(raw)) fail("the file is not a JSON object");
+  if (raw.format !== "periphery-state") fail("unrecognised format");
+  if (raw.version !== 1 && raw.version !== 2) fail("unsupported version");
+  const s = { version: raw.version };
+  s.rngState = num(raw.rngState, -2147483648, 4294967295, "rngState") >>> 0; /* the generator's state is a signed 32-bit word in the running page; either spelling is accepted and normalised */
+  s.exportedAt = (typeof raw.exportedAt === "string") ? raw.exportedAt.slice(0, 48) : null;
+
+  if (!isO(raw.world)) fail("world");
+  const w = raw.world, sw = {};
+  sw.mins = num(w.mins, 0, 1439.999, "world.mins");
+  sw.speed = num(w.speed, 0.1, 60, "world.speed");
+  sw.paused = bool(w.paused, "world.paused");
+  if (!isO(w.rain)) fail("world.rain");
+  sw.rain = {
+    on: bool(w.rain.on, "rain.on"), level: num(w.rain.level, 0, 1, "rain.level"),
+    target: num(w.rain.target, 0, 1, "rain.target"),
+    until: num(w.rain.until, -1440, 4320, "rain.until"), nextAt: num(w.rain.nextAt, -1440, 4320, "rain.nextAt"),
+  };
+  sw.rainTraceT = isN(w.rainTraceT) ? clamp(w.rainTraceT, 0, 60) : 0;
+  sw.calm = (typeof w.calm === "boolean") ? w.calm : null;
+  if (!isO(w.counts)) fail("world.counts");
+  sw.counts = {};
+  ["boils", "fridgeCycles", "ticks", "rainMins", "waterings", "moths"].forEach(k => { sw.counts[k] = Math.floor(num(w.counts[k], 0, 1e12, "counts." + k)); });
+  sw.forgotten = Math.floor(num(w.forgotten, 0, 1e12, "world.forgotten"));
+  if (!Array.isArray(w.kept) || w.kept.length > 500) fail("world.kept");
+  const keptSeen = {};
+  sw.kept = [];
+  w.kept.forEach(k => {
+    if (!isO(k)) fail("a kept memory is malformed");
+    const e = { glyph: str(k.glyph, 8, "kept.glyph"), color: str(k.color, 40, "kept.color"), text: str(k.text, 600, "kept.text") };
+    if (!keptSeen[e.text]){ keptSeen[e.text] = 1; sw.kept.push(e); }
+  });
+  if (sw.kept.length > 100) sw.kept = sw.kept.slice(0, 100);
+  if (!Array.isArray(w.traces) || w.traces.length > 20000) fail("world.traces");
+  sw.traces = w.traces.slice(-1000).map(tr => {
+    if (!isO(tr)) fail("a memory trace is malformed");
+    return {
+      obj: validId(tr.obj, "trace.obj"),
+      kind: str(tr.kind == null ? "" : tr.kind, 40, "trace.kind"),
+      text: str(tr.text == null ? "" : tr.text, 600, "trace.text"),
+      strength: num(tr.strength, 0, 1, "trace.strength"),
+    };
+  });
+  if (w.threads != null && (!Array.isArray(w.threads) || w.threads.length > 500)) fail("world.threads");
+  const pairSeen = {};
+  sw.threads = [];
+  (w.threads || []).forEach(th => {
+    if (!isO(th)) fail("a thread is malformed");
+    const a = validId(th.a, "thread.a"), b = validId(th.b, "thread.b");
+    if (a === b) fail("a thread joins an object to itself");
+    const key = a < b ? a + "|" + b : b + "|" + a;
+    if (pairSeen[key]) return;
+    pairSeen[key] = 1;
+    sw.threads.push({ a: a, b: b, remainingS: clamp(num(th.remainingS, 0, 3600, "thread.remainingS"), 0, 300), strength: num(th.strength, 0, 1, "thread.strength") });
+  });
+  if (sw.threads.length > 15) sw.threads = sw.threads.slice(0, 15);
+  sw.lastEvents = [];
+  if (w.lastEvents != null){
+    if (!Array.isArray(w.lastEvents) || w.lastEvents.length > 100) fail("world.lastEvents");
+    sw.lastEvents = w.lastEvents.slice(-8).map(e => {
+      if (!isO(e)) fail("a recent-event entry is malformed");
+      return { id: validId(e.id, "lastEvent.id"), ageS: num(e.ageS, 0, 1e9, "lastEvent.ageS") };
+    });
+  }
+  s.world = sw;
+
+  /* the notebook: entries plus counters, reconciled against the 70 limit */
+  let nbWritten = w.notesWritten, nbDiscarded = w.notesDiscarded, entries = null;
+  if (raw.notebook != null){
+    if (!isO(raw.notebook)) fail("notebook");
+    nbWritten = raw.notebook.written; nbDiscarded = raw.notebook.discarded;
+    if (!Array.isArray(raw.notebook.entries) || raw.notebook.entries.length > 10000) fail("notebook.entries");
+    entries = raw.notebook.entries.map(en => {
+      if (!isO(en)) fail("a notebook entry is malformed");
+      if (NOTEBOOK_CLASSES.indexOf(en.cls) < 0) fail("a notebook entry has an unknown class");
+      return { t: str(en.t, 8, "notebook entry time"), cls: en.cls, text: str(en.text, 4000, "notebook entry text") };
+    });
+  }
+  if (s.version === 2 && entries === null) fail("a version 2 file without its notebook entries");
+  if (!isN(nbWritten) || !isN(nbDiscarded) || nbWritten < 0 || nbDiscarded < 0) fail("notebook counters");
+  nbWritten = Math.floor(nbWritten); nbDiscarded = Math.floor(nbDiscarded);
+  if (entries){
+    if (entries.length > 70){ nbDiscarded += entries.length - 70; entries = entries.slice(-70); }
+    if (nbWritten < entries.length) nbWritten = entries.length;
+    if (nbDiscarded < nbWritten - entries.length) nbDiscarded = nbWritten - entries.length;
+  }
+  s.notebook = { entries: entries, written: nbWritten, discarded: nbDiscarded };
+
+  if (!isO(raw.mind)) fail("mind");
+  s.mind = {
+    target: validId(raw.mind.target, "mind.target"),
+    confidence: num(raw.mind.confidence, 0, 1, "mind.confidence"),
+    dwell: isN(raw.mind.dwell) ? clamp(raw.mind.dwell, 0, 1e9) : 0,
+    retargetIn: isN(raw.mind.retargetIn) ? clamp(raw.mind.retargetIn, 0, 3600) : 3,
+    reflectIn: isN(raw.mind.reflectIn) ? clamp(raw.mind.reflectIn, 0, 3600) : 12,
+    divergeIn: isN(raw.mind.divergeIn) ? clamp(raw.mind.divergeIn, 0, 3600) : 10,
+  };
+  const tm = isO(raw.timers) ? raw.timers : {};
+  s.timers = {
+    tickTimer: isN(tm.tickTimer) ? clamp(tm.tickTimer, 0, 60) : 0,
+    tickAlt: tm.tickAlt === true,
+    hourMark: isN(tm.hourMark) ? Math.floor(clamp(tm.hourMark, 0, 23)) : Math.floor(sw.mins / 60),
+  };
+
+  if (!isO(raw.objects)) fail("objects");
+  s.objects = {};
+  OBJS.forEach(ob => {
+    const e = raw.objects[ob.id];
+    if (!isO(e)) fail("objects." + ob.id + " is missing");
+    const o = {
+      nameStage: Math.floor(num(e.nameStage, 0, ob.names.length - 1, ob.id + ".nameStage")),
+      affinity: num(e.affinity, 0, 1, ob.id + ".affinity"),
+      neglect: num(e.neglect, 0, 1e9, ob.id + ".neglect"),
+      eventIntensity: isN(e.eventIntensity) ? clamp(e.eventIntensity, 0, 1) : 0,
+      lastEventAgeS: (e.lastEventAgeS === null || e.lastEventAgeS === undefined) ? null : num(e.lastEventAgeS, 0, 1e9, ob.id + ".lastEventAgeS"),
+      humanDwell: isN(e.humanDwell) ? clamp(e.humanDwell, 0, 1e9) : 0,
+      tallies: {},
+    };
+    Object.keys(e).filter(k => k.indexOf("tally_") === 0).forEach(k => { o.tallies[k] = Math.floor(num(e[k], 0, 1e12, ob.id + "." + k)); });
+    if (!isO(e.state)) fail(ob.id + ".state");
+    o.state = sanitizeObjState(ob.id, e.state, num, bool);
+    s.objects[ob.id] = o;
+  });
+
+  if (raw.moths != null && (!Array.isArray(raw.moths) || raw.moths.length > 1000)) fail("moths");
+  s.moths = (raw.moths || []).slice(0, 3).map(m => {
+    if (!isO(m)) fail("a moth is malformed");
+    return {
+      x: num(m.x, 0, 1, "moth.x"), y: num(m.y, 0, 1, "moth.y"),
+      vx: num(m.vx, -10, 10, "moth.vx"), vy: num(m.vy, -10, 10, "moth.vy"),
+      t: num(m.t, -1e9, 1e9, "moth.t"), temperament: num(m.temperament, 0.1, 5, "moth.temperament"),
+      attended: isN(m.attended) ? clamp(m.attended, 0, 1e9) : 0,
+    };
+  });
+
+  if (!isO(raw.archive) || !Array.isArray(raw.archive.records) || raw.archive.records.length > 200000) fail("archive");
+  let dropped = isN(raw.archive.dropped) ? Math.floor(clamp(raw.archive.dropped, 0, 1e12)) : 0;
+  let records = raw.archive.records.map(r => {
+    if (!isO(r)) fail("an archive record is malformed");
+    return {
+      n: Math.floor(num(r.n, 0, 1e12, "record.n")),
+      wall: str(r.wall == null ? "" : r.wall, 48, "record.wall"),
+      elapsed: num(r.elapsed, 0, 1e12, "record.elapsed"),
+      sim: str(r.sim == null ? "" : r.sim, 8, "record.sim"),
+      type: str(r.type == null ? "" : r.type, 40, "record.type"),
+      detail: str(r.detail == null ? "" : r.detail, 6000, "record.detail"),
+    };
+  });
+  if (records.length > ARCHIVE.cap){ dropped += records.length - ARCHIVE.cap; records = records.slice(-ARCHIVE.cap); }
+  s.archive = { records: records, dropped: dropped };
+
+  s.provenance = sanitizeProvenance(raw);
+  return s;
+}
+function applyState(s){
+  const nowS = performance.now() / 1000;
+  rngState = s.rngState;
+  W.mins = s.world.mins; W.speed = s.world.speed; W.paused = s.world.paused;
+  W.rain.on = s.world.rain.on; W.rain.level = s.world.rain.level; W.rain.target = s.world.rain.target;
+  W.rain.until = s.world.rain.until; W.rain.nextAt = s.world.rain.nextAt;
+  W.rainTraceT = s.world.rainTraceT;
+  W.counts = s.world.counts; W.forgotten = s.world.forgotten;
+  W.kept = s.world.kept; W.traces = s.world.traces;
+  W.threads = s.world.threads.map(th => ({ a: th.a, b: th.b, until: nowS + th.remainingS, strength: th.strength }));
+  W.lastEvents = s.world.lastEvents.map(e => ({ id: e.id, t: nowS - e.ageS }));
+  if (s.world.calm !== null){ calm = s.world.calm; document.body.classList.toggle("calm", calm); syncCalmBtn(); }
+  if (s.notebook.entries) renderNotebookEntries(s.notebook.entries);
+  notesWritten = s.notebook.written; notesDiscarded = s.notebook.discarded;
+  MIND.target = byId(s.mind.target); MIND.confidence = s.mind.confidence;
+  MIND.dwell = s.mind.dwell; MIND.retargetIn = s.mind.retargetIn;
+  MIND.reflectIn = s.mind.reflectIn; MIND.divergeIn = s.mind.divergeIn;
+  tickTimer = s.timers.tickTimer; tickAlt = s.timers.tickAlt; hourMark = s.timers.hourMark;
+  OBJS.forEach(ob => {
+    const e = s.objects[ob.id];
+    ob.nameStage = e.nameStage; ob.affinity = e.affinity; ob.neglect = e.neglect;
+    ob.eventIntensity = e.eventIntensity; ob.humanDwell = e.humanDwell;
+    ob.lastEventAt = e.lastEventAgeS === null ? -999 : nowS - e.lastEventAgeS;
+    ob.state = e.state;
+    Object.keys(ob).filter(k => k.indexOf("tally_") === 0).forEach(k => delete ob[k]);
+    Object.keys(e.tallies).forEach(k => { ob[k] = e.tallies[k]; });
+  });
+  moths.length = 0; s.moths.forEach(m => moths.push(m));
+  ARCHIVE.records = s.archive.records; ARCHIVE.dropped = s.archive.dropped;
+  /* provenance: the original session survives the restore; this page is
+     recorded as a new restoration session, distinct from it */
+  originalProvenance = {
+    seed: s.provenance.seed, sessionStartedAt: s.provenance.sessionStartedAt,
+    initialConditions: s.provenance.initialConditions, elapsedAtExportS: s.provenance.elapsedAtExportS,
+  };
+  restorationChain = (s.provenance.restorations || []).concat([{
+    restoredAt: new Date().toISOString(),
+    sourceExportedAt: s.provenance.sourceExportedAt,
+    restorationSessionStartedAt: new Date(SESSION_START).toISOString(),
+    restorationSessionSeed: SEED,
+  }]);
+  restorationInfo = restorationChain[restorationChain.length - 1];
+  /* transient, intentionally unstored state restarts empty */
+  particles.length = 0; ribbon.length = 0;
+  updateArchiveUI();
+  btnMoth.disabled = moths.length >= 3; btnMoth.textContent = moths.length >= 3 ? "The room has enough moths" : "Release a moth";
+  btnPause.setAttribute("aria-pressed", String(W.paused));
+  btnPause.textContent = W.paused ? "Resume the day" : "Pause the day";
+  nbState.textContent = W.paused ? "❚❚ holding" : "● perceiving";
+  daySlider.value = Math.floor(W.mins);
+  syncRainBtn(); renderKeeps(); renderForgot();
+  forceWords();
+  arch("system", "a kept state was restored · original session seed " + originalProvenance.seed + ", began " + originalProvenance.sessionStartedAt + " · restored in a distinct restoration session that began " + new Date(SESSION_START).toISOString() + " · file exported at " + (s.exportedAt || "unknown"));
+  note("A kept day has been put back — the room as it was at " + fmtTime(W.mins) + ", its notebook and memories where they were. It was made by an earlier session; this session, which restored it, is a different one, and the record says so. What happens next is ours again, not a replay.", "you");
+  const rs = document.getElementById("restoreStatus");
+  if (rs) rs.textContent = "State restored — the room is as it was at " + fmtTime(W.mins) + ". Original session: seed " + originalProvenance.seed + ", began " + originalProvenance.sessionStartedAt + ". This restoration session began " + new Date(SESSION_START).toISOString() + " and is recorded as distinct from it.";
+}
+function restoreState(raw){
+  const s = validateState(raw); /* throws before anything in the room is touched */
+  applyState(s);
+}
+document.getElementById("fileRestore").addEventListener("change", e => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try { restoreState(JSON.parse(rd.result)); }
+    catch (err){
+      /* A rejected import changes nothing in the room: no notebook entry,
+         no archive record, no counter moves. The refusal is reported only
+         in this status line and the announcer, which are not the room. */
+      const rs = document.getElementById("restoreStatus");
+      if (rs) rs.textContent = "That file was rejected — " + (err && err.message ? err.message : "it could not be read") + ". The room is exactly as it was; nothing in it was changed by the attempt.";
+      announce("That state file was rejected. The room is unchanged.");
+    }
+    e.target.value = "";
+  };
+  rd.readAsText(f);
+});
+
+/* ---------- opening ---------- */
+fitCanvas();
+arch("session", "session began · room at " + fmtTime(W.mins) + " · seed " + SEED + " · speed " + W.speed + " room-min/sec · system reduced-motion " + reducedMotion);
+note("I am awake. This is a room: six ordinary things, one window of weather, and now — you. I will spend the day noticing. You may watch me notice. That is the whole arrangement.", "");
+note("A note on names: I may rename things as the day goes on. Familiarity does that. You will know them anyway.", "");
+setTimeout(() => { if (!W.sound) note("The room has a sound. It is quiet and entirely generated. The Sound button, below, is the door.", ""); }, 20000);
+
+/* ---------- main loop ---------- */
+let lastT = performance.now(), hudTimer = 0;
+function frame(now){
+  const dt = clamp((now - lastT) / 1000, 0, .05);
+  lastT = now;
+  simulate(dt);
+  drawRoom(now);
+  hudTimer += dt;
+  if (hudTimer > .25){ hudTimer = 0; updateHUD(); if (!sliderHeld) daySlider.value = Math.floor(W.mins); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

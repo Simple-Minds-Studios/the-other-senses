@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>UNBORN — The Other Senses, Exhibition Edition</title>
+<style>
+  html, body { margin:0; padding:0; height:100%; background:#05060a; overflow:hidden; }
+  #stage { position:fixed; inset:0; cursor:crosshair; touch-action:none; }
+  canvas { display:block; }
+  #veil {
+    position:fixed; inset:0; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; text-align:center;
+    background:#05060a; color:#9aa0b4; z-index:10;
+    font-family: Georgia, 'Times New Roman', serif;
+    transition: opacity 2.5s ease; padding: 2rem;
+  }
+  #veil.gone { opacity:0; pointer-events:none; }
+  #veil h1 { font-weight:normal; letter-spacing:.5em; font-size:1.1rem; color:#d8dce8; }
+  #veil p { max-width:34rem; line-height:1.7; font-size:.95rem; }
+  #veil em { color:#c9b26b; font-style:normal; }
+  #veil small { display:block; margin-top:1.2rem; opacity:.55; max-width:30rem; font-size:.78rem; }
+  #panel {
+    position:fixed; left:12px; bottom:12px; z-index:5;
+    font: 11px/1.6 ui-monospace, monospace; color:#565d72;
+    background:rgba(5,6,10,.72); border:1px solid #1b2030; padding:10px 12px;
+    max-width:320px; opacity:0; transition:opacity 1s ease;
+  }
+  #panel.on { opacity:1; }
+  #panel .mood { color:#c9b26b; }
+  #panel textarea {
+    width:100%; height:54px; background:#0a0d16; color:#8b93ab; border:1px solid #1b2030;
+    font:10px ui-monospace, monospace; resize:none; margin-top:6px; display:none;
+  }
+  #panel button {
+    background:none; border:1px solid #2a3048; color:#8b93ab; font:10px ui-monospace, monospace;
+    padding:3px 8px; margin:4px 4px 0 0; cursor:pointer; touch-action:manipulation;
+  }
+  #panel button:hover, #panel button:focus-visible { border-color:#c9b26b; color:#c9b26b; outline:none; }
+  #controls { position:fixed; right:12px; bottom:12px; z-index:5; }
+  #controls button {
+    background:rgba(5,6,10,.72); border:1px solid #2a3048; color:#8b93ab;
+    font:10px ui-monospace, monospace; padding:4px 9px; margin-left:6px; cursor:pointer;
+  }
+  #controls button:hover, #controls button:focus-visible { border-color:#c9b26b; color:#c9b26b; outline:none; }
+  #controls button.active { border-color:#c9b26b; color:#c9b26b; }
+  #state { position:fixed; right:14px; top:12px; z-index:5; text-align:right;
+    font: 10px ui-monospace, monospace; color:#3d4356; letter-spacing:.15em; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c"></canvas></div>
+<div id="state"></div>
+<div id="panel">
+  <div>organism <span id="pop">0</span> senses <span id="senses">—</span></div>
+  <div>mood <span class="mood" id="mood">—</span> <span style="opacity:.6">(computed state, felt in name only)</span></div>
+  <button id="btnSeed">preserve a vessel</button>
+  <button id="btnSow">sow a vessel</button>
+  <button id="btnCkpt">full checkpoint</button>
+  <button id="btnRestore">restore</button>
+  <textarea id="seedBox" readonly spellcheck="false" placeholder="vessel text appears here — use sow/restore with a pasted string"></textarea>
+  <button id="btnCopy" style="display:none">copy text</button>
+</div>
+<div id="controls">
+  <button id="btnPause">pause</button>
+  <button id="btnMute">mute</button>
+  <button id="btnCalm">calm motion</button>
+</div>
+<div id="veil">
+  <h1>UNBORN</h1>
+  <p>Below the glass is a nervous system that was never given a body.
+  It has never touched, never tasted, never fallen. It knows the world
+  only as <em>difference</em>: what changes, what strains, what returns.</p>
+  <p>Move slowly. You are not its master; you are its weather.
+  If you go still for too long it will grieve, and drift to where you were.
+  Every so often it sleeps, and rehearses an older shape of itself.</p>
+  <p style="opacity:.55">tap anywhere to let it hear you</p>
+  <small>Words like grief, mood and dream are artistic names for measurable
+  computational states, offered honestly as interpretation, not as claims
+  of feeling. Controls for pause, mute and calm motion sit in the lower right.</small>
+</div>
+<script>
+"use strict";
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let W=0, H=0, DPR = Math.min(window.devicePixelRatio||1, 2);
+function resize(){ W=window.innerWidth; H=window.innerHeight;
+  canvas.width=W*DPR; canvas.height=H*DPR; canvas.style.width=W+'px'; canvas.style.height=H+'px';
+  ctx.setTransform(DPR,0,0,DPR,0,0); }
+window.addEventListener('resize', resize); resize();
+
+/* ---------------- session controls ---------------- */
+let paused=false, muted=false, calmMotion=false;
+if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+  calmMotion=true;
+}
+const btnPause=document.getElementById('btnPause');
+const btnMute=document.getElementById('btnMute');
+const btnCalm=document.getElementById('btnCalm');
+btnPause.onclick=()=>{ paused=!paused; btnPause.textContent=paused?'resume':'pause';
+  btnPause.classList.toggle('active',paused);
+  if(AC){ if(paused && AC.state==='running') AC.suspend(); else if(!paused && AC.state==='suspended') AC.resume(); } };
+btnMute.onclick=()=>{ muted=!muted; btnMute.textContent=muted?'unmute':'mute';
+  btnMute.classList.toggle('active',muted); applyVolume(); };
+btnCalm.onclick=()=>{ calmMotion=!calmMotion; btnCalm.classList.toggle('active',calmMotion); };
+
+/* ---------------- genome: the heritable part ---------------- */
+// Senses: the entity perceives only derived quantities, never pixels.
+function defaultGenome(){
+  return {
+    sense: { strain: 0.8, flow: 0.6, spread: 0.5, witness: 0.4 },
+    body:  { spring: 0.020, rest: 74, damp: 0.965, center: 0.0016, curl: 0.35 },
+    voice: { base: 92, spread: 0.9 },
+    epoch: 0
+  };
+}
+let G = defaultGenome();
+
+/* ---------------- organism ---------------- */
+const POP_MIN=70, POP_MAX=190, MEM_MAX=5;   // resource bounds
+let nodes = [];
+let edges = [];
+function spawnNode(x,y){ nodes.push({x,y,vx:(Math.random()-.5)*.4,vy:(Math.random()-.5)*.4,
+  age:0, pulse:Math.random()*Math.PI*2}); return nodes.length-1; }
+function link(i,j){ edges.push([i,j,0]); }
+function seedBody(){
+  nodes=[]; edges=[];
+  const n=110, R=Math.min(W,H)*0.30, cx=W/2, cy=H/2;
+  const idx=[];
+  for(let k=0;k<n;k++){
+    const a=k/n*Math.PI*2;
+    const r=R*(0.75+0.5*Math.random());
+    idx.push(spawnNode(cx+Math.cos(a)*r, cy+Math.sin(a)*r*0.8));
+  }
+  for(let k=0;k<n;k++){ link(idx[k], idx[(k+1)%n]); if(k%7===0) link(idx[k], idx[(k+17)%n]); }
+}
+seedBody();
+
+/* ---------------- perception channels ---------------- */
+const per = { strain:0, flow:0, spread:0, witness:0 };
+const mood = { v:0, a:0, h:0.5 };
+let human = { x:W/2, y:H/2, px:W/2, py:H/2, vx:0, vy:0, seen:false, stillFor:0, lastSeen:{x:W/2,y:H/2} };
+window.addEventListener('pointermove', e=>{
+  human.px=human.x; human.py=human.y; human.x=e.clientX; human.y=e.clientY;
+  human.seen=true; human.stillFor=0;
+  human.lastSeen.x=human.x; human.lastSeen.y=human.y;
+}, {passive:true});
+// touch: a tap counts as witness even without a move event
+window.addEventListener('touchstart', e=>{
+  const t=e.touches[0]; if(!t) return;
+  human.px=human.x; human.py=human.y; human.x=t.clientX; human.y=t.clientY;
+  human.seen=true; human.stillFor=0;
+  human.lastSeen.x=human.x; human.lastSeen.y=human.y;
+}, {passive:true});
+window.addEventListener('pointerdown', ()=>{ initAudio(); excite(1.0); }, {passive:true});
+function excite(a){ for(const n of nodes){ n.vx+=(Math.random()-.5)*8*a; n.vy+=(Math.random()-.5)*8*a; } }
+
+/* ---------------- memory & dreaming ---------------- */
+let memories=[];
+let dream=null;  // {pts, mood, until}
+let nextMemory = 38 + Math.random()*20;
+let simT=0;
+function takeMemory(){
+  const pts = nodes.map(n=>({x:n.x,y:n.y}));
+  memories.push({pts, mood:{v:mood.v,a:mood.a,h:mood.h}, t:simT});
+  if(memories.length>MEM_MAX) memories.shift();
+}
+
+/* ---------------- simulation step ---------------- */
+// Time units: step() receives the raw frame delta in milliseconds but converts
+// once to seconds (dts). simT, stillFor, nextMemory, dream duration, node ages
+// and all rate-based probabilities are in SECONDS. Intended durations:
+//   first memory ~38-58 s; inter-memory interval ~55-85 s; dream ~9 s (60 s cap on restore);
+//   grief threshold 10 s; "alone" readout at 10 s; budding 0.25/s; death 0.15/s;
+//   sense mutation 0.05/s (epoch events ~ every 20 s on average).
+function step(dt, f){
+  const dts=dt/1000;
+  simT += dts;
+  human.stillFor += dts;
+  const moved = Math.hypot(human.x-human.px, human.y-human.py);
+  human.vx = human.vx*0.8 + (human.x-human.px)*0.2;
+  human.vy = human.vy*0.8 + (human.y-human.py)*0.2;
+  per.witness = Math.min(1, per.witness*0.985 + moved*0.02);
+
+  if(!dream && simT>nextMemory){
+    takeMemory();
+    nextMemory = simT + 55 + Math.random()*30;      // seconds
+    if(memories.length>1 && Math.random()<0.6){
+      const older = memories[Math.floor(Math.random()*(memories.length-1))];
+      dream = { pts: older.pts, mood: older.mood, until: simT + 9 };  // seconds
+    }
+  }
+  if(dream && simT>dream.until){ dream=null; }
+
+  const spring=G.body.spring, rest=G.body.rest, damp=Math.pow(G.body.damp, f);
+  const N=nodes.length;
+  let sumStrain=0, cx=0, cy=0, meanvx=0, meanvy=0;
+  for(let e of edges){
+    const a=nodes[e[0]], b=nodes[e[1]];
+    if(!a||!b) continue; // guards against any edge/index drift
+    const dx=b.x-a.x, dy=b.y-a.y;
+    const d=Math.max(1,Math.hypot(dx,dy));
+    const ff=(d-rest)/d*spring*f;
+    e[2]=e[2]*0.9 + Math.abs(d-rest)/rest*0.1;
+    a.vx += dx*ff; a.vy += dy*ff;
+    b.vx -= dx*ff; b.vy -= dy*ff;
+    sumStrain += Math.abs(d-rest)/rest;
+  }
+  for(const n of nodes){ cx+=n.x; cy+=n.y; meanvx+=n.vx; meanvy+=n.vy; }
+  cx/=N; cy/=N; meanvx/=N; meanvy/=N;
+
+  const t = simT*0.00012;
+  // calm-motion is a runtime presentation multiplier only: it never writes to G
+  const curl = G.body.curl * (calmMotion? 0.35 : 1);
+  for(const n of nodes){
+    const s=0.0016;
+    const n1=Math.sin(n.x*s+t)+Math.cos(n.y*s*1.3-t*1.7);
+    const n2=Math.cos(n.x*s*0.7-t*1.1)-Math.sin(n.y*s+t*0.6);
+    n.vx += n2*curl*f; n.vy -= n1*curl*f;
+  }
+
+  if(human.seen && !dream){
+    const grief = Math.min(1, human.stillFor/10);
+    const witnessPull = G.sense.witness * (0.5 - grief*0.9);
+    for(const n of nodes){
+      const dx=human.x-n.x, dy=human.y-n.y, d=Math.max(30,Math.hypot(dx,dy));
+      const force = witnessPull * 9000 / (d*d) * f;
+      n.vx += dx/d*force; n.vy += dy/d*force;
+    }
+    if(grief>0.85){
+      for(const n of nodes){
+        n.vx += (human.lastSeen.x-n.x)*0.00035*G.sense.witness*f;
+        n.vy += (human.lastSeen.y-n.y)*0.00035*G.sense.witness*f;
+      }
+    }
+  }
+
+  for(const n of nodes){
+    n.vx += (cx-n.x)*G.body.center*f; n.vy += (cy-n.y)*G.body.center*f;
+    n.vx*=damp; n.vy*=damp;
+    if(dream){
+      const m=dream.pts[Math.floor(Math.random()*dream.pts.length)];
+      n.vx += (m.x-n.x)*0.0016*f + (Math.random()-.5)*0.6;
+      n.vy += (m.y-n.y)*0.0016*f + (Math.random()-.5)*0.6;
+    }
+    n.x+=n.vx*f; n.y+=n.vy*f; n.age+=dts; n.pulse+=dts*4;
+    if(!isFinite(n.x)||!isFinite(n.y)){ n.x=cx; n.y=cy; n.vx=0; n.vy=0; } // numeric safety net
+  }
+
+  const spread0 = Math.max(120, Math.min(W,H)*0.45);
+  let spread=0; for(const n of nodes){ spread+=Math.hypot(n.x-cx,n.y-cy); } spread/=N*spread0;
+  per.strain = per.strain*0.9 + (sumStrain/Math.max(1,edges.length))*0.1;
+  per.flow   = per.flow*0.9 + (Math.hypot(meanvx,meanvy)+0.02)*0.1;
+  per.spread = per.spread*0.95 + spread*0.05;
+
+  const s=G.sense;
+  const tension = per.strain*s.strain + per.flow*s.flow + per.spread*s.spread*0.5 + per.witness*s.witness;
+  mood.a = clamp(mood.a*Math.pow(0.74, dts) + Math.min(1,tension)*0.66*dts, 0, 1.2);
+  mood.v = mood.v*Math.pow(0.74, dts) + ((0.35-per.strain*2)*0.2 + per.witness*0.15 - 0.03)*0.30*dts;
+  mood.h = (mood.h + (Math.sin(simT*0.00007)+1)*0.00003) % 1;
+
+  // life: budding and dying, population drifts within bounds (rates per second)
+  if(Math.random()<0.25*dts && N<POP_MAX){
+    const p=nodes[Math.floor(Math.random()*nodes.length)];
+    const i=spawnNode(p.x+(Math.random()-.5)*30, p.y+(Math.random()-.5)*30);
+    link(Math.floor(Math.random()*i), i);
+  }
+  if(Math.random()<0.15*dts && N>POP_MIN){
+    const i=Math.floor(Math.random()*N);
+    edges=edges.filter(e=>e[0]!==i&&e[1]!==i);
+    nodes.splice(i,1);
+    for(const e of edges){ if(e[0]>i)e[0]--; if(e[1]>i)e[1]--; }
+  }
+
+  // autonomous mutation: it slowly retunes its own senses (0.05 events/second)
+  if(Math.random()<0.05*dts){
+    const keys=Object.keys(G.sense);
+    const k=keys[Math.floor(Math.random()*keys.length)];
+    G.sense[k]=clamp(G.sense[k]*(0.8+Math.random()*0.5), 0.15, 1.6);
+    G.epoch++;
+  }
+}
+function clamp(x,a,b){ return isFinite(x)? Math.max(a,Math.min(b,x)) : (a+b)/2; }
+
+/* ---------------- rendering ---------------- */
+function hue2(h,s,l,a){ return `hsla(${(h*360)|0},${s}%,${l}%,${a})`; }
+function render(){
+  ctx.fillStyle='#05060a'; ctx.fillRect(0,0,W,H);
+  const baseH = mood.h;
+  const dreaming = !!dream;
+
+  ctx.globalCompositeOperation='lighter';
+  for(const e of edges){
+    const a=nodes[e[0]], b=nodes[e[1]];
+    if(!a||!b) continue;
+    const strain=e[2];
+    const alpha=Math.min(0.5, 0.04+strain*1.4)* (dreaming?0.5:1);
+    ctx.strokeStyle=hue2((baseH+strain*0.3)%1, 60, 55, alpha);
+    ctx.lineWidth=0.6+strain*2.2;
+    ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+  }
+  for(const n of nodes){
+    const p=0.5+0.5*Math.sin(n.pulse);
+    const r=1.2+p*2.2;
+    ctx.fillStyle=hue2((baseH+0.1+p*0.06)%1, 70, dreaming?70:62, 0.55);
+    ctx.beginPath(); ctx.arc(n.x,n.y,r,0,Math.PI*2); ctx.fill();
+  }
+  ctx.globalCompositeOperation='source-over';
+
+  if(dreaming){
+    ctx.fillStyle='rgba(5,6,10,0.35)'; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='rgba(201,178,107,0.85)';
+    ctx.font='10px ui-monospace, monospace'; ctx.textAlign='center';
+    ctx.fillText('· dreaming of a former self ·', W/2, 28);
+  }
+  if(human.stillFor>8 && human.seen && !dreaming){
+    const g=Math.min(0.5,(human.stillFor-8)/40);
+    ctx.fillStyle=`rgba(120,130,160,${g*0.06})`; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle=`rgba(140,150,180,${g*0.5})`;
+    ctx.font='10px ui-monospace, monospace'; ctx.textAlign='center';
+    ctx.fillText('it drifts toward where you were', W/2, H-24);
+  }
+}
+
+/* ---------------- voice (synthesized, no samples) ---------------- */
+let AC=null, voices=[], master=null;
+function applyVolume(){
+  if(!AC||!master) return;
+  master.gain.setTargetAtTime(muted?0:(0.10+mood.a*0.12), AC.currentTime, 0.4);
+}
+function initAudio(){
+  if(AC) { if(AC.state==='suspended'&&!paused) AC.resume(); return; }
+  try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ AC=null; return; }
+  master=AC.createGain(); master.gain.value=0.0; master.connect(AC.destination);
+  master.gain.linearRampToValueAtTime(muted?0:0.16, AC.currentTime+6);
+  const filt=AC.createBiquadFilter(); filt.type='lowpass'; filt.frequency.value=900; filt.Q.value=0.7;
+  filt.connect(master);
+  for(let k=0;k<4;k++){
+    const o=AC.createOscillator(); o.type=k===3?'triangle':'sine';
+    const g=AC.createGain(); g.gain.value=0.18;
+    const lfo=AC.createOscillator(); lfo.frequency.value=0.05+Math.random()*0.12;
+    const lg=AC.createGain(); lg.gain.value=0.08;
+    lfo.connect(lg); lg.connect(g.gain); lfo.start();
+    o.connect(g); g.connect(filt); o.start();
+    voices.push({o,g,lfo,filt});
+  }
+}
+function tuneVoice(){
+  if(!AC||paused) return;
+  const t=AC.currentTime;
+  const centroid = G.voice.base * (1 + mood.h*2.5);
+  const spread = G.voice.spread * (60 + mood.a*260);
+  for(let k=0;k<voices.length;k++){
+    const f = centroid * Math.pow(2, (k-1.5)*spread/400);
+    voices[k].o.frequency.setTargetAtTime(f, t, 2.5);
+  }
+  voices[0].filt.frequency.setTargetAtTime(500+mood.a*2600, t, 2);
+  applyVolume();
+}
+
+/* ---------------- vessels: preservation ---------------- */
+// A vessel = heritable genome + mood (interpretation) + census. NOT a full state.
+// A checkpoint = full state: body, edges, memories, clock, genome, mood.
+const LIMITS = {
+  sense:[0.05,2], spring:[0.002,0.12], rest:[30,160], damp:[0.85,0.999],
+  center:[0.0001,0.02], curl:[0,1.5], base:[30,400], voiceSpread:[0,4],
+  mood:[-1.5,1.5], hue:[0,1]
+};
+function fin(x){ return typeof x==='number' && isFinite(x); }
+// Strict numeric field: absent -> default; present but not a finite number -> payload is invalid.
+// (JSON.stringify turns NaN/Infinity into null, so presence of null counts as malformed.)
+function numField(obj,key,lim,dfault,flag){
+  if(!(key in obj)) return dfault;
+  if(!fin(obj[key])){ flag.bad=true; return dfault; }
+  return clamp(obj[key],lim[0],lim[1]);
+}
+// Returns a clamped genome, or null if the payload contains any present-but-malformed field.
+function sanitizeGenome(g){
+  const d=defaultGenome();
+  if(!g||typeof g!=='object') return null;
+  const flag={bad:false};
+  const out=d;
+  if(g.sense&&typeof g.sense==='object'){
+    for(const k of Object.keys(d.sense)) out.sense[k]=numField(g.sense,k,LIMITS.sense,d.sense[k],flag);
+  } else return null;
+  if(g.body&&typeof g.body==='object'){
+    out.body.spring=numField(g.body,'spring',LIMITS.spring,d.body.spring,flag);
+    out.body.rest=numField(g.body,'rest',LIMITS.rest,d.body.rest,flag);
+    out.body.damp=numField(g.body,'damp',LIMITS.damp,d.body.damp,flag);
+    out.body.center=numField(g.body,'center',LIMITS.center,d.body.center,flag);
+    out.body.curl=numField(g.body,'curl',LIMITS.curl,d.body.curl,flag);
+  } else return null;
+  if(g.voice&&typeof g.voice==='object'){
+    out.voice.base=numField(g.voice,'base',LIMITS.base,d.voice.base,flag);
+    out.voice.spread=numField(g.voice,'spread',LIMITS.voiceSpread,d.voice.spread,flag);
+  } else return null;
+  if('epoch' in g){ if(!fin(g.epoch)){ return null; } out.epoch=Math.max(0,Math.floor(g.epoch)); }
+  return flag.bad? null : out;
+}
+// Returns a clamped mood, or null if malformed.
+function sanitizeMood(m){
+  if(!m||typeof m!=='object') return null;
+  const flag={bad:false};
+  const out={ v:numField(m,'v',LIMITS.mood,0,flag),
+              a:numField(m,'a',[0,1.2],0,flag),
+              h:numField(m,'h',LIMITS.hue,0.5,flag) };
+  return flag.bad? null : out;
+}
+function b64(s){ return btoa(unescape(encodeURIComponent(s))); }
+function unb64(s){ return decodeURIComponent(escape(atob(s))); }
+function makeVessel(){
+  return b64(JSON.stringify({kind:'vessel', g:G, m:{v:+mood.v.toFixed(3),a:+mood.a.toFixed(3),h:+mood.h.toFixed(3)}, n:nodes.length, e:edges.length}));
+}
+function makeCheckpoint(){
+  return b64(JSON.stringify({kind:'checkpoint', g:G,
+    m:{v:+mood.v.toFixed(3),a:+mood.a.toFixed(3),h:+mood.h.toFixed(3)},
+    simT:+simT.toFixed(2), nextMemory:+nextMemory.toFixed(2),
+    nodes:nodes.map(n=>({x:+n.x.toFixed(1),y:+n.y.toFixed(1),vx:+n.vx.toFixed(2),vy:+n.vy.toFixed(2),age:+n.age.toFixed(1),pulse:+n.pulse.toFixed(3)})),
+    edges:edges.map(e=>[e[0],e[1]]),
+    per:{strain:+per.strain.toFixed(4),flow:+per.flow.toFixed(4),spread:+per.spread.toFixed(4),witness:+per.witness.toFixed(4)},
+    human:{x:+human.x.toFixed(1),y:+human.y.toFixed(1),stillFor:+human.stillFor.toFixed(2),lastSeen:{x:+human.lastSeen.x.toFixed(1),y:+human.lastSeen.y.toFixed(1)}},
+    dream: dream? {pts:dream.pts, mood:dream.mood, remain:+(dream.until-simT).toFixed(2)} : null,
+    memories:memories.map(mm=>({pts:mm.pts.map(p=>({x:+p.x.toFixed(1),y:+p.y.toFixed(1)})),mood:mm.mood,t:+mm.t.toFixed(2)}))}));
+}
+function decodePayload(str){
+  try{
+    const o=JSON.parse(unb64(String(str||'').trim()));
+    if(!o||typeof o!=='object'||(o.kind!=='vessel'&&o.kind!=='checkpoint')) return null;
+    if(!o.g||!o.g.sense) return null;
+    return o;
+  }catch(e){ return null; }
+}
+function sowVessel(str){
+  const o=decodePayload(str);
+  if(!o||o.kind!=='vessel') return false;
+  const ng=sanitizeGenome(o.g); if(!ng) return false;
+  const m=sanitizeMood(o.m); if(!m) return false;
+  G=ng; mood.v=m.v; mood.a=m.a; mood.h=m.h;
+  seedBody(); excite(0.6);      // inherited tuning, new flesh
+  return true;
+}
+function restoreCheckpoint(str){
+  const o=decodePayload(str);
+  if(!o||o.kind!=='checkpoint') return false;
+  const ng=sanitizeGenome(o.g); if(!ng) return false;
+  const m=sanitizeMood(o.m); if(!m) return false;
+  G=ng; mood.v=m.v; mood.a=m.a; mood.h=m.h;
+  // body: positions plus motion state (velocities, ages, pulse phases)
+  nodes=[]; edges=[]; memories=[];
+  const raw=Array.isArray(o.nodes)? o.nodes.slice(0,POP_MAX) : [];
+  for(const p of raw){
+    if(!(p&&fin(p.x)&&fin(p.y))) continue;
+    const i=spawnNode(clamp(p.x,-1e4,1e4), clamp(p.y,-1e4,1e4));
+    const n=nodes[i];
+    if(fin(p.vx)) n.vx=clamp(p.vx,-50,50);
+    if(fin(p.vy)) n.vy=clamp(p.vy,-50,50);
+    if(fin(p.age)) n.age=clamp(p.age,0,1e7);
+    if(fin(p.pulse)) n.pulse=((p.pulse%6.2832)+6.2832)%6.2832;
+  }
+  if(nodes.length<POP_MIN) seedBody();
+  // filaments: integer endpoints only, no self-loops, no duplicates, bounded count
+  const re=Array.isArray(o.edges)? o.edges : [];
+  const seen=new Set(); const edgeCap=nodes.length*4;
+  for(const e of re){
+    if(!Array.isArray(e)||e.length<2) continue;
+    const a=e[0], b=e[1];
+    if(!Number.isInteger(a)||!Number.isInteger(b)) continue;
+    if(a===b||a<0||b<0||a>=nodes.length||b>=nodes.length) continue;
+    const key=a<b? a+':'+b : b+':'+a;
+    if(seen.has(key)) continue;
+    if(seen.size>=edgeCap) break;
+    seen.add(key); link(a,b);
+  }
+  if(edges.length===0){ // never allow a disembodied residue
+    for(let k=0;k<nodes.length;k++){ link(k,(k+1)%nodes.length); }
+  }
+  // perception and visitor state
+  if(o.per&&typeof o.per==='object'){
+    for(const k of Object.keys(per)) if(fin(o.per[k])) per[k]=clamp(o.per[k],0,2);
+    per.witness=clamp(per.witness,0,1);
+  }
+  if(o.human&&typeof o.human==='object'){
+    if(fin(o.human.x)) human.x=clamp(o.human.x,-1e4,1e4);
+    if(fin(o.human.y)) human.y=clamp(o.human.y,-1e4,1e4);
+    if(fin(o.human.stillFor)) human.stillFor=clamp(o.human.stillFor,0,3600);
+    if(o.human.lastSeen&&fin(o.human.lastSeen.x)&&fin(o.human.lastSeen.y)){
+      human.lastSeen.x=clamp(o.human.lastSeen.x,-1e4,1e4);
+      human.lastSeen.y=clamp(o.human.lastSeen.y,-1e4,1e4);
+      human.seen=true;
+    }
+  }
+  // memories
+  const rms=Array.isArray(o.memories)? o.memories.slice(-MEM_MAX) : [];
+  for(const mm of rms){
+    if(mm&&Array.isArray(mm.pts)){
+      const pts=mm.pts.filter(p=>p&&fin(p.x)&&fin(p.y)).slice(0,POP_MAX).map(p=>({x:clamp(p.x,-1e4,1e4),y:clamp(p.y,-1e4,1e4)}));
+      if(pts.length) memories.push({pts, mood:sanitizeMood(mm.mood), t:fin(mm.t)?clamp(mm.t,0,1e9):simT});
+    }
+  }
+  simT = fin(o.simT)? clamp(o.simT,0,1e9) : 0;
+  nextMemory = fin(o.nextMemory)? clamp(o.nextMemory,simT+5,simT+600) : simT+60;
+  // an interrupted dream may be carried across, time-bounded
+  dream=null;
+  if(o.dream&&Array.isArray(o.dream.pts)){
+    const pts=o.dream.pts.filter(p=>p&&fin(p.x)&&fin(p.y)).slice(0,POP_MAX).map(p=>({x:clamp(p.x,-1e4,1e4),y:clamp(p.y,-1e4,1e4)}));
+    if(pts.length) dream={pts, mood:sanitizeMood(o.dream.mood), until:simT+clamp(fin(o.dream.remain)?o.dream.remain:9,1,60)};
+  }
+  excite(0.4);
+  return true;
+}
+
+/* ---------------- panel ---------------- */
+const panel=document.getElementById('panel');
+setTimeout(()=>panel.classList.add('on'), 9000);
+const $=id=>document.getElementById(id);
+const seedBox=$('seedBox'), btnCopy=$('btnCopy');
+function showText(txt, hint){
+  seedBox.style.display='block'; btnCopy.style.display='inline-block';
+  seedBox.value=txt; seedBox.placeholder=hint||''; seedBox.focus(); seedBox.select();
+}
+$('btnSeed').onclick=()=>showText(makeVessel(),'copy this vessel — it carries inheritance, not flesh');
+$('btnCkpt').onclick=()=>showText(makeCheckpoint(),'full checkpoint: body, filaments, memories, clock');
+$('btnSow').onclick=()=>{
+  seedBox.style.display='block'; btnCopy.style.display='inline-block'; seedBox.readOnly=false;
+  if(seedBox.dataset.awaiting==='1'){
+    const text=seedBox.value;           // read before any clearing
+    const ok=sowVessel(text);
+    seedBox.dataset.awaiting='0'; seedBox.readOnly=true;
+    if(ok){ seedBox.value=''; seedBox.placeholder='a descendant has taken root'; }
+    else seedBox.placeholder='that vessel is inert or malformed — paste it again and press sow';
+    if(!ok) seedBox.dataset.awaiting='1'; // keep the import open for a retry
+  } else {
+    seedBox.value=''; seedBox.placeholder='paste a vessel here, then press sow again';
+    seedBox.dataset.awaiting='1';
+  }
+};
+$('btnRestore').onclick=()=>{
+  seedBox.style.display='block'; btnCopy.style.display='inline-block'; seedBox.readOnly=false;
+  if(seedBox.dataset.awaitCk==='1'){
+    const ok=restoreCheckpoint(seedBox.value);
+    seedBox.dataset.awaitCk='0'; seedBox.readOnly=true;
+    seedBox.placeholder = ok? 'the organism re-enters, carrying its past' : 'that checkpoint is inert or malformed';
+  } else {
+    seedBox.value=''; seedBox.placeholder='paste a checkpoint here, then press restore again';
+    seedBox.dataset.awaitCk='1';
+  }
+};
+btnCopy.onclick=()=>{
+  seedBox.select();
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(seedBox.value).catch(()=>{ document.execCommand&&document.execCommand('copy'); });
+  } else if(document.execCommand){ document.execCommand('copy'); }
+};
+function hud(){
+  $('pop').textContent=nodes.length;
+  const s=G.sense, top=Object.keys(s).sort((a,b)=>s[b]-s[a])[0];
+  $('senses').textContent=top;
+  const names=['aching','reaching','restless','curious','settling'];
+  const mi=Math.min(names.length-1, Math.max(0,Math.floor((mood.a*3)+(mood.v<0?-0.5:0.5))));
+  $('mood').textContent=names[mi]+(mood.v<0?' (grieving)':'');
+  $('state').textContent = (paused? 'HELD' : (dream? 'REM' : (human.stillFor>8? 'ALONE' : 'AWAKE'))) + ' · 003/E';
+}
+
+/* ---------------- veil ---------------- */
+const veil=document.getElementById('veil');
+function enter(){ veil.classList.add('gone'); }
+window.addEventListener('pointerdown', enter, {once:true});
+window.addEventListener('touchstart', enter, {once:true});
+setTimeout(enter, 16000);
+
+/* ---------------- loop ---------------- */
+let last=performance.now();
+function loop(now){
+  const rawDt=Math.min(50, now-last); last=now;
+  const f=clamp(rawDt/16.7, 0.25, 2);   // force/time scaling for frame-rate tolerance
+  if(!paused) step(rawDt, f);
+  render(); hud();
+  if(Math.random()<0.02) tuneVoice();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
