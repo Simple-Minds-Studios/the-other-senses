@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>THE UNLIT CHOIR — Exhibition Edition</title>
+<style>
+  html,body{margin:0;height:100%;background:#04050a;overflow:hidden;
+            font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}
+  canvas{display:block;position:fixed;inset:0;}
+  
+  /* UI Layer */
+  #ui{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;
+      justify-content:space-between;padding:20px;}
+  
+  .top-bar{display:flex;justify-content:space-between;align-items:flex-start;}
+  #title{color:#8ea4c9;font-size:11px;letter-spacing:.36em;text-transform:uppercase;}
+  #title span{display:block;font-size:9px;letter-spacing:.2em;color:#414e6b;margin-top:7px;}
+  
+  .controls{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;
+            pointer-events:auto;max-width:600px;}
+  .btn{background:rgba(13,15,20,0.6);border:1px solid #414e6b;color:#c8d8f5;
+       font-family:inherit;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;
+       padding:8px 12px;border-radius:2px;cursor:pointer;transition:all .2s;
+       backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);}
+  .btn:hover,.btn:focus{background:rgba(65,78,107,0.4);border-color:#8ea4c9;outline:none;}
+  .btn.active{border-color:#b8964f;color:#b8964f;}
+  
+  .bottom-bar{display:flex;justify-content:space-between;align-items:flex-end;}
+  #hud{color:#6d82a8;font-size:10.5px;line-height:1.75;letter-spacing:.1em;
+       text-transform:uppercase;}
+  #hud b{color:#c8d8f5;font-weight:500;}
+  
+  .settings{display:flex;gap:12px;align-items:center;pointer-events:auto;}
+  .toggle{display:flex;align-items:center;gap:6px;color:#6d82a8;font-size:9.5px;
+          text-transform:uppercase;letter-spacing:.1em;cursor:pointer;}
+  .toggle input{appearance:none;width:28px;height:14px;border:1px solid #414e6b;
+                border-radius:7px;position:relative;cursor:pointer;transition:all .2s;}
+  .toggle input::after{content:"";position:absolute;top:1px;left:1px;width:10px;height:10px;
+                       border-radius:50%;background:#414e6b;transition:all .2s;}
+  .toggle input:checked{border-color:#b8964f;}
+  .toggle input:checked::after{left:15px;background:#b8964f;}
+  
+  @media (max-width: 600px) {
+    #ui{padding:14px;}
+    .btn{padding:10px 14px;font-size:10px;} /* Larger touch targets */
+    #hud{font-size:9px;}
+    .controls{gap:6px;}
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="ui">
+  <div class="top-bar">
+    <div id="title">The Unlit Choir<span>Exhibition Edition · Final Public Release</span></div>
+    <div class="controls">
+      <button class="btn" id="btnPause" aria-label="Pause simulation">Pause</button>
+      <button class="btn" id="btnCollapse" aria-label="Collapse phases to zero">Collapse</button>
+      <button class="btn" id="btnFission" aria-label="Trigger fission storm">Fission</button>
+      <button class="btn" id="btnReseed" aria-label="Reseed simulation">Reseed</button>
+      <button class="btn" id="btnSave" aria-label="Save state as JSON">Save</button>
+      <button class="btn" id="btnLoad" aria-label="Load state from JSON">Load</button>
+      <button class="btn" id="btnPreserve" aria-label="Preserve PNG">PNG</button>
+      <button class="btn" id="btnAudio" aria-label="Toggle audio">Audio Off</button>
+    </div>
+  </div>
+
+  <div class="bottom-bar">
+    <div id="hud"></div>
+    <div class="settings">
+      <label class="toggle"><input type="checkbox" id="motionToggle"> Reduced Motion</label>
+    </div>
+  </div>
+</div>
+<input type="file" id="fileInput" accept=".json" style="display:none;">
+
+<script>
+(() => {
+'use strict';
+
+const TAU = Math.PI * 2;
+const DT = 1/60;
+const QMAX = 64;
+const MAX_QUANTA = 185; // Hard cap for all operations
+
+/* ─────────── arithmetic substratum ─────────── */
+const SPF = new Int16Array(QMAX+1);
+const OMEGA = new Int8Array(QMAX+1);
+for (let i = 2; i <= QMAX; i++) if (SPF[i] === 0) for (let j = i; j <= QMAX; j += i) if (SPF[j] === 0) SPF[j] = i;
+SPF[1] = 1;
+for (let q = 2; q <= QMAX; q++) OMEGA[q] = OMEGA[q / SPF[q]] + 1;
+OMEGA[1] = 0;
+
+function gcd(a,b){ while(b){ const t=a%b; a=b; b=t; } return a; }
+
+const C0 = 0.12, LOGMAX = Math.log(1+QMAX);
+const WTAB = [];
+for (let i = 0; i <= QMAX; i++){
+  WTAB[i] = new Float32Array(QMAX+1);
+  for (let j = 0; j <= QMAX; j++){
+    const x = Math.log(1 + gcd(i,j)) / LOGMAX;
+    WTAB[i][j] = C0 + (1-C0) * x * x;
+  }
+}
+
+function omegaOf(q){ return 0.42 * (1 + OMEGA[q]); }
+
+function balancedDivisor(q){
+  let best = 0, bestErr = 1e9;
+  for (let d = 2; d*d <= q; d++){
+    if (q % d === 0){
+      const e = q/d, err = Math.abs(Math.log(d/e));
+      if (err < bestErr){ bestErr = err; best = d; }
+    }
+  }
+  return best;
+}
+
+const PMAX = 47;
+function fissionParts(q){
+  if (OMEGA[q] >= 2){
+    const d = balancedDivisor(q);
+    return d ? [d, q/d] : null;
+  }
+  if (q > PMAX) { const d = Math.floor(q/2); return [d, q-d]; }
+  return null;
+}
+
+/* ─────────── seeded random ─────────── */
+function mulberry32(a){
+  function rnd() {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a>>>15, 1 | a);
+    t = t + Math.imul(t ^ t>>>7, 61 | t) ^ t;
+    return ((t ^ t>>>14) >>> 0) / 4294967296;
+  }
+  rnd.getState = () => a;
+  rnd.setState = (s) => { a = s; };
+  return rnd;
+}
+
+/* ─────────── laws ─────────── */
+let K        = 1.6;
+let AF       = 0.018;
+let AS       = 0.045;
+let SIGF     = 0.45;
+let ORDER    = 0;
+
+let quanta = [];
+let seed = 0, rng = mulberry32(1);
+let FUSIONS = 0, FISSIONS = 0, INJECTIONS = 0;
+let paused = false;
+let reducedMotion = false;
+let audioOn = false;
+
+function mk(q, th, x, y){
+  return { q, th, x, y, vx:0, vy:0, age:0, flash:1 };
+}
+
+/* ─────────── canvas ─────────── */
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let W_ = 0, H_ = 0, CX = 0, CY = 0, LAYOUT_R = 300, RING_R = 380;
+const DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+function resize(){
+  W_ = window.innerWidth; H_ = window.innerHeight;
+  canvas.width  = Math.floor(W_ * DPR);
+  canvas.height = Math.floor(H_ * DPR);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  CX = W_/2; CY = H_/2;
+  const m = Math.min(W_, H_);
+  LAYOUT_R = m * 0.335;
+  RING_R   = m * 0.435;
+}
+window.addEventListener('resize', resize);
+
+/* ─────────── colour ─────────── */
+const HUE_MAP = {2:196, 3:266, 5:314, 7:352, 11:26, 13:152, 17:178, 19:232,
+                 23:288, 29:78, 31:104, 37:60, 41:330, 43:12, 47:210,
+                 53:250, 59:300, 61:170};
+function hueOf(q){
+  if (OMEGA[q] <= 1) return 45;
+  const s = SPF[q];
+  return HUE_MAP[s] !== undefined ? HUE_MAP[s] : (s * 37) % 360;
+}
+
+const spriteCache = new Map();
+function sprite(hue){
+  const key = Math.round(hue/8)*8;
+  let s = spriteCache.get(key);
+  if (s) return s;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 64;
+  const g2 = cv.getContext('2d');
+  const g = g2.createRadialGradient(32,32,0,32,32,32);
+  g.addColorStop(0.00, `hsla(${key},100%,94%,1)`);
+  g.addColorStop(0.10, `hsla(${key},96%,74%,0.92)`);
+  g.addColorStop(0.30, `hsla(${key},92%,56%,0.34)`);
+  g.addColorStop(0.62, `hsla(${key},90%,48%,0.09)`);
+  g.addColorStop(1.00, `hsla(${key},90%,46%,0)`);
+  g2.fillStyle = g;
+  g2.fillRect(0,0,64,64);
+  spriteCache.set(key, cv);
+  return cv;
+}
+
+/* ─────────── pointer ─────────── */
+let mx = 0, my = 0, pointerActive = false;
+
+canvas.addEventListener('pointermove', e => {
+  mx = e.clientX - CX; my = e.clientY - CY; pointerActive = true;
+});
+canvas.addEventListener('pointerleave', () => { pointerActive = false; });
+canvas.addEventListener('pointerdown', e => {
+  if (quanta.length >= MAX_QUANTA) return; // Enforce cap on injection
+  mx = e.clientX - CX; my = e.clientY - CY; pointerActive = true;
+  if (!audioCtx) initAudio();
+  const th = Math.atan2(my, mx);
+  const k = 1 + Math.floor(rng()*3);
+  for (let i = 0; i < k; i++){
+    if (quanta.length >= MAX_QUANTA) break;
+    const q = 2 + Math.floor(rng()*22);
+    quanta.push(mk(q, th + (rng()-0.5)*0.6, mx + (rng()-0.5)*14, my + (rng()-0.5)*14));
+    INJECTIONS++;
+  }
+});
+
+/* ─────────── init ─────────── */
+function reset(s){
+  seed = s >>> 0;
+  rng = mulberry32(seed);
+  quanta = [];
+  K = 1.6; ORDER = 0;
+  FUSIONS = FISSIONS = INJECTIONS = 0;
+
+  const n0 = 5 + Math.floor(rng()*4);
+  for (let i = 0; i < n0; i++){
+    const q  = 24 + Math.floor(rng()*40);
+    const th = rng() * TAU;
+    const ang = (i/n0)*TAU + rng()*0.6;
+    const rad = LAYOUT_R * 0.45 * Math.sqrt(rng());
+    quanta.push(mk(q, th, Math.cos(ang)*rad, Math.sin(ang)*rad));
+  }
+}
+
+/* ─────────── simulation step ─────────── */
+let LAST_SRE = null, LAST_SIM = null, LAST_CNT = null;
+
+function stepUniverse(dt){
+  let n = quanta.length;
+  if (n === 0) return;
+
+  const Sre = new Float64Array(QMAX+1);
+  const Sim = new Float64Array(QMAX+1);
+  const CNT = new Int32Array(QMAX+1);
+  for (let i = 0; i < n; i++){
+    const p = quanta[i];
+    Sre[p.q] += Math.cos(p.th);
+    Sim[p.q] += Math.sin(p.th);
+    CNT[p.q]++;
+  }
+  LAST_SRE = Sre; LAST_SIM = Sim; LAST_CNT = CNT;
+
+  const KoverN = K / n;
+  const dth = new Float64Array(n);
+  for (let i = 0; i < n; i++){
+    const p = quanta[i];
+    const Wp = WTAB[p.q];
+    let dre = 0, dim = 0;
+    for (let q = 1; q <= QMAX; q++){
+      if (CNT[q] === 0) continue;
+      const w = Wp[q];
+      dre += w * Sre[q];
+      dim += w * Sim[q];
+    }
+    const c = Math.cos(p.th), s = Math.sin(p.th);
+    dth[i] = omegaOf(p.q) + KoverN * (c*dim - s*dre);
+  }
+
+  if (pointerActive){
+    const RM = 135, RM2 = RM*RM;
+    let lre = 0, lim = 0, lc = 0;
+    for (let i = 0; i < n; i++){
+      const p = quanta[i];
+      const dx = p.x - mx, dy = p.y - my;
+      if (dx*dx + dy*dy < RM2){ lre += Math.cos(p.th); lim += Math.sin(p.th); lc++; }
+    }
+    if (lc > 0){
+      const tgt = Math.atan2(lim, lre);
+      for (let i = 0; i < n; i++){
+        const p = quanta[i];
+        const dx = p.x - mx, dy = p.y - my;
+        const d2 = dx*dx + dy*dy;
+        if (d2 < RM2){
+          const f = 1 - Math.sqrt(d2)/RM;
+          dth[i] += f*f * 3.2 * Math.sin(tgt - p.th);
+        }
+      }
+    }
+  }
+
+  for (let i = 0; i < n; i++){
+    const p = quanta[i];
+    p.th += dth[i] * dt;
+    p.th = ((p.th % TAU) + TAU) % TAU;
+    p.age += dt;
+    if (p.flash > 0) p.flash -= dt * 0.85;
+  }
+
+  /* Fusion */
+  if (n < MAX_QUANTA){
+    const fusions = [];
+    for (let i = 0; i < n; i++){
+      const a = quanta[i];
+      for (let j = i+1; j < n; j++){
+        const b = quanta[j];
+        if (a.q + b.q > QMAX) continue;
+        let dd = Math.abs(a.th - b.th);
+        if (dd > Math.PI) dd = TAU - dd;
+        if (dd > 1.3) continue;
+        const rate = AF * Math.exp(-(dd*dd)/(SIGF*SIGF)) * WTAB[a.q][b.q];
+        if (rng() < rate * dt) fusions.push(i, j);
+      }
+    }
+    if (fusions.length){
+      const dead = new Set();
+      const born = [];
+      for (let k = 0; k < fusions.length; k += 2){
+        const i = fusions[k], j = fusions[k+1];
+        if (dead.has(i) || dead.has(j)) continue;
+        dead.add(i); dead.add(j);
+        const a = quanta[i], b = quanta[j];
+        const w1 = a.q, w2 = b.q, ws = w1 + w2;
+        const x = Math.cos(a.th)*w1 + Math.cos(b.th)*w2;
+        const y = Math.sin(a.th)*w1 + Math.sin(b.th)*w2;
+        born.push(mk(a.q + b.q, Math.atan2(y, x),
+                     (a.x*w1 + b.x*w2)/ws, (a.y*w1 + b.y*w2)/ws));
+        FUSIONS++;
+      }
+      quanta = quanta.filter((_, i) => !dead.has(i)).concat(born);
+    }
+  }
+
+  /* Fission */
+  n = quanta.length;
+  if (n < MAX_QUANTA){
+    const fIdx = new Set();
+    for (let i = 0; i < n; i++){
+      const p = quanta[i];
+      const parts = fissionParts(p.q);
+      if (!parts) continue;
+      const rate = AS * (OMEGA[p.q] >= 2 ? (OMEGA[p.q] - 1) : 2.0);
+      if (rng() < rate * dt) fIdx.add(i);
+    }
+    if (fIdx.size){
+      let budget = MAX_QUANTA - n;
+      const keep = [];
+      for (let i = 0; i < n; i++){
+        if (!fIdx.has(i) || budget <= 0){ keep.push(quanta[i]); continue; }
+        const p = quanta[i];
+        const parts = fissionParts(p.q);
+        if (!parts){ keep.push(p); continue; }
+        const kick = 0.52 + rng()*0.35;
+        const ang  = rng()*TAU;
+        keep.push(mk(parts[0], p.th - kick, p.x + Math.cos(ang)*7, p.y + Math.sin(ang)*7));
+        keep.push(mk(parts[1], p.th + kick, p.x - Math.cos(ang)*7, p.y - Math.sin(ang)*7));
+        FISSIONS++;
+        budget--;
+      }
+      quanta = keep;
+    }
+  }
+
+  /* Adaptive law */
+  n = quanta.length;
+  if (n > 0){
+    let re = 0, im = 0;
+    for (let i = 0; i < n; i++){ re += Math.cos(quanta[i].th); im += Math.sin(quanta[i].th); }
+    const r = Math.hypot(re, im) / n;
+    ORDER = ORDER*0.96 + r*0.04;
+    K *= Math.exp(0.38 * (0.5 - r) * dt);
+    K = Math.max(0.15, Math.min(14, K));
+    if (n > 3 && ORDER > 0.93) K *= Math.exp(-0.5*dt);
+  }
+
+  if (!reducedMotion) layoutStep();
+}
+
+const REP = 42000, ATT = 2600;
+function layoutStep(){
+  const n = quanta.length;
+  for (let i = 0; i < n; i++){ quanta[i].fx = 0; quanta[i].fy = 0; }
+
+  for (let i = 0; i < n; i++){
+    const a = quanta[i];
+    for (let j = i+1; j < n; j++){
+      const b = quanta[j];
+      let dx = b.x - a.x, dy = b.y - a.y;
+      let d2 = dx*dx + dy*dy;
+      if (d2 < 4){ dx = rng()-0.5; dy = rng()-0.5; d2 = 4; }
+      const d = Math.sqrt(d2);
+      let dd = Math.abs(a.th - b.th);
+      if (dd > Math.PI) dd = TAU - dd;
+      const coh = 0.5 + 0.5*Math.cos(dd);
+      const w   = WTAB[a.q][b.q];
+      
+      let f = -REP/d2 + ATT*w*coh/d; 
+      
+      if (f >  500) f =  500;
+      if (f < -500) f = -500;
+      const fx = f*dx/d, fy = f*dy/d;
+      a.fx += fx; a.fy += fy;
+      b.fx -= fx; b.fy -= fy;
+    }
+  }
+
+  for (let i = 0; i < n; i++){
+    const p = quanta[i];
+    p.fx -= p.x * 0.16;
+    p.fy -= p.y * 0.16;
+    p.vx = p.vx*0.88 + p.fx*0.004;
+    p.vy = p.vy*0.88 + p.fy*0.004;
+    p.x += p.vx;
+    p.y += p.vy;
+    const d = Math.hypot(p.x, p.y);
+    if (d > LAYOUT_R){ p.x *= LAYOUT_R/d; p.y *= LAYOUT_R/d; p.vx *= 0.4; p.vy *= 0.4; }
+  }
+}
+
+/* ─────────── render ─────────── */
+function render(){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.fillStyle = '#04050a';
+  ctx.fillRect(0, 0, W_, H_);
+
+  ctx.save();
+  ctx.translate(CX, CY);
+  drawRing();
+  drawLinks();
+  drawQuanta();
+  ctx.restore();
+}
+
+function drawRing(){
+  const BINS = 120;
+  const hist = new Float32Array(BINS);
+  const n = quanta.length;
+  for (let i = 0; i < n; i++){
+    let b = Math.floor(quanta[i].th / TAU * BINS);
+    if (b < 0) b = 0; if (b >= BINS) b = BINS-1;
+    hist[b] += 1;
+  }
+  const sm = new Float32Array(BINS);
+  let peak = 0;
+  for (let i = 0; i < BINS; i++){
+    let s = 0;
+    for (let k = -5; k <= 5; k++) s += hist[(i+k+BINS)%BINS] * Math.exp(-(k*k)/12);
+    sm[i] = s;
+    if (s > peak) peak = s;
+  }
+  const scale = peak > 0 ? (RING_R*0.26)/peak : 0;
+
+  ctx.beginPath();
+  for (let i = 0; i <= BINS; i++){
+    const b = i % BINS;
+    const ang = b/BINS*TAU - Math.PI/2;
+    const rr = RING_R + sm[b]*scale;
+    const x = Math.cos(ang)*rr, y = Math.sin(ang)*rr;
+    if (i === 0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  }
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(96,150,225,0.07)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(130,180,255,0.26)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  for (let i = 0; i < n; i++){
+    const p = quanta[i];
+    const ang = p.th - Math.PI/2;
+    const c = Math.cos(ang), s = Math.sin(ang);
+    const r0 = RING_R - 5, r1 = RING_R + 3;
+    ctx.strokeStyle = `hsla(${hueOf(p.q)},80%,70%,0.55)`;
+    ctx.beginPath();
+    ctx.moveTo(c*r0, s*r0);
+    ctx.lineTo(c*r1, s*r1);
+    ctx.stroke();
+  }
+}
+
+const ALPHA_LEVELS = [0.05, 0.11, 0.20, 0.34];
+function drawLinks(){
+  const n = quanta.length;
+  if (n < 2) return;
+  const paths = ALPHA_LEVELS.map(() => []);
+  let budget = 420;
+
+  for (let i = 0; i < n && budget > 0; i++){
+    const a = quanta[i];
+    for (let j = i+1; j < n && budget > 0; j++){
+      const b = quanta[j];
+      const w = WTAB[a.q][b.q];
+      if (w < 0.34) continue;
+      let dd = Math.abs(a.th - b.th);
+      if (dd > Math.PI) dd = TAU - dd;
+      const coh = Math.cos(dd);
+      if (coh < 0.55) continue;
+      const al = (w - 0.34) * 1.7 * coh * coh;
+      if (al < 0.05) continue;
+      const lvl = al > 0.34 ? 3 : al > 0.20 ? 2 : al > 0.11 ? 1 : 0;
+      paths[lvl].push(a.x, a.y, b.x, b.y);
+      budget--;
+    }
+  }
+  for (let l = 0; l < 4; l++){
+    const arr = paths[l];
+    if (!arr.length) continue;
+    ctx.beginPath();
+    for (let k = 0; k < arr.length; k += 4){
+      ctx.moveTo(arr[k], arr[k+1]);
+      ctx.lineTo(arr[k+2], arr[k+3]);
+    }
+    ctx.strokeStyle = `rgba(140,190,255,${ALPHA_LEVELS[l]})`;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+}
+
+function drawQuanta(){
+  const n = quanta.length;
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < n; i++){
+    const p = quanta[i];
+    const hue = hueOf(p.q);
+    const rad = 2.6 + 1.9*Math.log2(p.q) + p.flash*4.0;
+    const spr = sprite(hue);
+    ctx.globalAlpha = 0.52 + 0.42*Math.max(0, p.flash);
+    ctx.drawImage(spr, p.x - rad*2.6, p.y - rad*2.6, rad*5.2, rad*5.2);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1;
+
+  for (let i = 0; i < n; i++){
+    const p = quanta[i];
+    const hue = hueOf(p.q);
+    const rad = 2.6 + 1.9*Math.log2(p.q);
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, Math.max(1.1, rad*0.26), 0, TAU);
+    ctx.fillStyle = `hsla(${hue},100%,92%,0.95)`;
+    ctx.fill();
+  }
+}
+
+/* ─────────── audio ─────────── */
+let audioCtx = null;
+let audioNodes = null;
+
+function initAudio(){
+  if (audioCtx) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  const ac = new AC();
+  const master = ac.createGain(); master.gain.value = 0;
+  const lp = ac.createBiquadFilter(); lp.type = 'lowpass';
+  lp.frequency.value = 1200; lp.Q.value = 0.6;
+  master.connect(lp); lp.connect(ac.destination);
+  const voices = [];
+  for (let i = 0; i < 7; i++){
+    const o = ac.createOscillator();
+    o.type = (i === 0) ? 'sine' : 'triangle';
+    o.frequency.value = 110;
+    const g = ac.createGain(); g.gain.value = 0;
+    o.connect(g); g.connect(master); o.start();
+    voices.push({o, g});
+  }
+  audioCtx = ac;
+  audioNodes = { master, lp, voices };
+}
+
+function updateAudio(){
+  if (!audioCtx || !audioOn || !LAST_CNT) return;
+  const t = audioCtx.currentTime;
+  const classes = [];
+  let total = 0;
+  for (let q = 1; q <= QMAX; q++){
+    const c = LAST_CNT[q];
+    if (c > 0){
+      total += c;
+      classes.push({ q, n: c,
+        coh: Math.hypot(LAST_SRE[q], LAST_SIM[q]) / c });
+    }
+  }
+  classes.sort((a,b) => b.n - a.n);
+  for (let i = 0; i < 7; i++){
+    const v = audioNodes.voices[i];
+    const c = classes[i];
+    if (!c){ v.g.gain.setTargetAtTime(0, t, 0.25); continue; }
+    v.o.frequency.setTargetAtTime(110 * Math.pow(2, OMEGA[c.q]/4), t, 0.18);
+    const amp = 0.055 * c.coh * Math.sqrt(c.n / (total || 1));
+    v.g.gain.setTargetAtTime(Math.min(0.075, amp), t, 0.22);
+  }
+  audioNodes.master.gain.setTargetAtTime(0.85, t, 0.6);
+  audioNodes.lp.frequency.setTargetAtTime(420 + 2600*ORDER, t, 0.5);
+}
+
+/* ─────────── UI & Buttons ─────────── */
+const hud = document.getElementById('hud');
+let hudTick = 0;
+function drawHUD(){
+  if (hudTick++ % 12) return;
+  const n = quanta.length;
+  let primes = 0;
+  for (let i = 0; i < n; i++) if (OMEGA[quanta[i].q] === 1) primes++;
+  hud.innerHTML =
+    `<b>seed</b> ${seed} &nbsp; <b>quanta</b> ${n} &nbsp; <b>primes</b> ${primes}<br>` +
+    `<b>K</b> ${K.toFixed(3)} &nbsp; <b>r</b> ${ORDER.toFixed(3)} ` +
+    `&nbsp; <b>fusions</b> ${FUSIONS} &nbsp; <b>fissions</b> ${FISSIONS}` +
+    (paused ? ' &nbsp; <b>· paused ·</b>' : '');
+}
+
+document.getElementById('btnPause').addEventListener('click', () => {
+  paused = !paused;
+  document.getElementById('btnPause').textContent = paused ? 'Resume' : 'Pause';
+  document.getElementById('btnPause').classList.toggle('active', paused);
+});
+
+document.getElementById('btnCollapse').addEventListener('click', () => {
+  for (const p of quanta) p.th = 0;
+});
+
+document.getElementById('btnFission').addEventListener('click', () => {
+  if (quanta.length >= MAX_QUANTA) return;
+  let budget = MAX_QUANTA - quanta.length;
+  const keep = [];
+  for (const p of quanta){
+    if (budget <= 0) { keep.push(p); continue; }
+    const parts = fissionParts(p.q);
+    if (parts && OMEGA[p.q] >= 2){
+      const ang = rng()*TAU;
+      keep.push(mk(parts[0], p.th - 0.6, p.x + Math.cos(ang)*7, p.y + Math.sin(ang)*7));
+      keep.push(mk(parts[1], p.th + 0.6, p.x - Math.cos(ang)*7, p.y - Math.sin(ang)*7));
+      FISSIONS++;
+      budget--;
+    } else keep.push(p);
+  }
+  quanta = keep;
+});
+
+document.getElementById('btnReseed').addEventListener('click', () => {
+  reset((Math.random()*4294967295) >>> 0);
+});
+
+document.getElementById('btnPreserve').addEventListener('click', () => {
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.save();
+  ctx.font = '11px ui-monospace, monospace';
+  ctx.fillStyle = 'rgba(150,180,230,0.55)';
+  ctx.fillText('THE UNLIT CHOIR   seed ' + seed, 20, H_ - 24);
+  ctx.restore();
+  const url = canvas.toDataURL('image/png');
+  const a = document.createElement('a');
+  a.download = `unlit-choir_seed-${seed}.png`;
+  a.href = url;
+  a.click();
+});
+
+document.getElementById('btnAudio').addEventListener('click', () => {
+  if (!audioCtx) initAudio();
+  if (audioCtx) {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    audioOn = !audioOn;
+    if (!audioOn) audioNodes.master.gain.setTargetAtTime(0, audioCtx.currentTime, 0.3);
+    document.getElementById('btnAudio').textContent = audioOn ? 'Audio On' : 'Audio Off';
+    document.getElementById('btnAudio').classList.toggle('active', audioOn);
+  }
+});
+
+document.getElementById('motionToggle').addEventListener('change', e => {
+  reducedMotion = e.target.checked;
+});
+
+document.getElementById('btnSave').addEventListener('click', () => {
+  const state = {
+    version: 1,
+    seed, K, ORDER, FUSIONS, FISSIONS, INJECTIONS,
+    rngState: rng.getState(),
+    quanta: quanta.map(p => ({ q: p.q, th: p.th, x: p.x, y: p.y, vx: p.vx, vy: p.vy }))
+  };
+  const blob = new Blob([JSON.stringify(state)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `unlit-choir_state-${seed}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+document.getElementById('btnLoad').addEventListener('click', () => {
+  document.getElementById('fileInput').click();
+});
+
+document.getElementById('fileInput').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const state = JSON.parse(ev.target.result);
+      if (state.version !== 1 || !Array.isArray(state.quanta)) {
+        throw new Error('Invalid format');
+      }
+      
+      if (state.quanta.length > MAX_QUANTA) {
+        throw new Error(`Population exceeds limit of ${MAX_QUANTA}`);
+      }
+      
+      const newSeed = typeof state.seed === 'number' && Number.isFinite(state.seed) ? state.seed : 0;
+      const newK = typeof state.K === 'number' && Number.isFinite(state.K) ? Math.max(0.15, Math.min(14, state.K)) : 1.6;
+      const newORDER = typeof state.ORDER === 'number' && Number.isFinite(state.ORDER) ? state.ORDER : 0;
+      
+      const newQuanta = [];
+      for (const p of state.quanta) {
+        if (typeof p.q !== 'number' || !Number.isInteger(p.q) || p.q < 1 || p.q > 64) {
+          throw new Error('Invalid charge');
+        }
+        if (typeof p.x !== 'number' || !Number.isFinite(p.x) ||
+            typeof p.y !== 'number' || !Number.isFinite(p.y) ||
+            typeof p.th !== 'number' || !Number.isFinite(p.th) ||
+            typeof p.vx !== 'number' || !Number.isFinite(p.vx) ||
+            typeof p.vy !== 'number' || !Number.isFinite(p.vy)) {
+          throw new Error('Invalid state values');
+        }
+        
+        const q = mk(p.q, p.th, p.x, p.y);
+        q.vx = p.vx;
+        q.vy = p.vy;
+        newQuanta.push(q);
+      }
+      
+      seed = newSeed;
+      K = newK;
+      ORDER = newORDER;
+      FUSIONS = state.FUSIONS || 0;
+      FISSIONS = state.FISSIONS || 0;
+      INJECTIONS = state.INJECTIONS || 0;
+      quanta = newQuanta;
+      
+      if (typeof state.rngState === 'number' && Number.isFinite(state.rngState)) {
+        rng.setState(state.rngState);
+      } else {
+        rng = mulberry32(seed);
+      }
+      
+      paused = false;
+      document.getElementById('btnPause').textContent = 'Pause';
+      document.getElementById('btnPause').classList.remove('active');
+      
+      if (typeof state.rngState === 'number') {
+        alert('State restored. Deterministic continuation from save point.');
+      } else {
+        alert('State restored. Note: legacy save detected. Random sequence re-seeded. Simulation will diverge from original run.');
+      }
+      
+    } catch (err) { 
+      alert('Failed to load state: ' + err.message); 
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+
+/* ─────────── Loop ─────────── */
+let acc = 0, last = performance.now();
+function loop(t){
+  const dtReal = Math.min(0.1, (t - last) / 1000);
+  last = t;
+  if (!paused){
+    acc += dtReal;
+    let steps = 0;
+    while (acc >= DT && steps < 3){
+      stepUniverse(DT);
+      acc -= DT;
+      steps++;
+    }
+    if (acc > DT * 3) acc = 0; // Prevent runaway backlog
+    updateAudio();
+  }
+  render();
+  drawHUD();
+  requestAnimationFrame(loop);
+}
+
+resize();
+// Default synthetic seed: first 8 digits of Pi
+reset(31415926);
+requestAnimationFrame(loop);
+
+})();
+</script>
+</body>
+</html>
